@@ -5,7 +5,7 @@ Musing Lab で公開している開発者向けツール「YAML整形・JSON変�
 - 公開ページ: https://musing-lab.com/tools/yaml-format/
 - このフォルダの `index.html` がページ本体、`js-yaml.min.js` が同梱しているYAMLライブラリです。どちらもサイトで配信しているものと同じファイルです
 
-サイトの運営は安斎健志が行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
+サイトの運営はMusing Labが行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
 
 ## できること
 
