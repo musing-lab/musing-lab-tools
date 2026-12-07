@@ -1,0 +1,14 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/pdf-merge/
+# 取得・照合日: 2026-12-08
+#
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+54789facb9408c2fc9212ec004e3151de6c3ae89b2031509b62530a9d2ab33e5  index.html
+0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f  pdf-lib.min.js
+#
+# 補足: 今回の照合では、配信レスポンスはソース本体とバイト単位で完全一致しました
+# （Cloudflare Web Analytics のビーコン挿入はありませんでした）。
+# アクセス条件によっては、配信レスポンス（HTML）の </body> 直前にビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が自動挿入
+# される場合があります。その場合は、その1行を取り除くとソース本体と一致します。
+# pdf-lib.min.js は配信ファイルとソースがそのまま完全一致しました。
