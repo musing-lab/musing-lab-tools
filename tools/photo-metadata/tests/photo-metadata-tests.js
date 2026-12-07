@@ -2,16 +2,17 @@
 // ツールHTML内の「メタデータ処理ロジック（テスト対象）」ブロックを抽出して検証する。
 // 合成JPEG/PNGフィクスチャ（自作TIFF/Exifビルダー）で、GPS検出・除去・画像データ不変を確認する。
 // 実行: node photo-metadata-tests.js   （PHOTO_META_HTML で対象HTMLを変更可）
-// 対象HTMLの解決順: 環境変数 PHOTO_META_HTML → 1つ上のフォルダの index.html
-// （リポジトリ配置）→ サイトのソース（開発用配置）
 "use strict";
 const fs = require("fs");
 const path = require("path");
 
-const repoHtml = path.join(__dirname, "../index.html");
+const candidates = [
+  path.join(__dirname, "../site/tools/photo-metadata/index.html"),
+  path.join(__dirname, "../index.html"),
+  path.join(__dirname, "index.html")
+];
 const htmlPath = process.env.PHOTO_META_HTML ||
-  (fs.existsSync(repoHtml) ? repoHtml
-    : path.join(__dirname, "../site/tools/photo-metadata/index.html"));
+  candidates.find((p) => fs.existsSync(p)) || candidates[0];
 const html = fs.readFileSync(htmlPath, "utf8");
 
 const startMarker = "// ===== メタデータ処理ロジック（テスト対象） =====";
