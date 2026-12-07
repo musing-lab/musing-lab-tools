@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON整形・検証 | Musing Lab</title>
+<meta name="description" content="JSONの整形（インデント選択）・圧縮（minify）と構文検証を行うツール。構文エラーは行と位置で表示します。処理はブラウザの中だけで、入力したJSONはサーバーに送られません。">
+<meta property="og:title" content="JSON整形・検証 | Musing Lab">
+<meta property="og:description" content="JSONの整形・圧縮・検証を、端末の中だけで。入力データはサーバーに送られません。">
+<meta property="og:url" content="https://musing-lab.com/tools/json-format/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/json-format.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/json-format.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn.small { font-size: 13px; padding: 8px 16px; margin-top: 0; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .err {
+    background: #fdf0ef; border: 1px solid #f0c6c3; color: #8f2f2b;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .ok-msg {
+    background: #edf7f1; border: 1px solid #bfe3cf; color: #1d6b45;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+  }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  textarea {
+    width: 100%; min-height: 150px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.6; color: var(--ink); background: #fff; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  .field-label:first-child { margin-top: 0; }
+  .field-label .cnt { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .controls .spacer { flex: 1; }
+  .controls label { font-size: 13px; color: var(--muted); }
+  select {
+    font-family: inherit; font-size: 14px; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+  }
+  .copy-msg { font-size: 12px; color: var(--good); }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/">← トップへ</a>
+</header>
+<main>
+  <h1>JSON整形・検証</h1>
+  <p class="subtitle">JSONを整形・圧縮し、構文が正しいか検証します。構文エラーは、行と位置で表示します。<br>処理はすべてこの端末の中だけ。入力したJSONがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="field-label">入力（JSON）<span class="cnt" id="inCount">0文字</span></div>
+      <textarea id="input" placeholder='{"name":"Musing Lab","count":4}' spellcheck="false"></textarea>
+      <div class="controls">
+        <label>インデント
+          <select id="indent">
+            <option value="2" selected>2スペース</option>
+            <option value="4">4スペース</option>
+            <option value="tab">タブ</option>
+          </select>
+        </label>
+        <button class="btn small" id="formatBtn" type="button">整形する</button>
+        <button class="btn sub small" id="minifyBtn" type="button">圧縮する</button>
+        <button class="btn sub small" id="validateBtn" type="button">検証する</button>
+        <span class="spacer"></span>
+        <button class="btn sub small" id="sampleBtn" type="button">サンプル入力</button>
+        <button class="btn sub small" id="clearBtn" type="button">クリア</button>
+      </div>
+      <p class="err hidden" id="errBox"></p>
+      <p class="ok-msg hidden" id="okBox"></p>
+      <div class="field-label">出力<span class="cnt" id="outCount">0文字</span></div>
+      <textarea id="output" readonly placeholder="結果がここに表示されます" spellcheck="false"></textarea>
+      <div class="controls">
+        <button class="btn sub small" id="copyBtn" type="button">出力をコピー</button>
+        <span class="copy-msg hidden" id="copyMsg">コピーしました</span>
+      </div>
+      <div class="btn-row">
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+      <p class="note">整形・圧縮は、JSONとしての意味（値そのもの）は変えず、空白と改行だけを整えます。キーの並び順は入力のまま保持されます。数値はJSONの仕様に沿って再表示されるため、末尾の0などが落ちる場合があります。</p>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：入力したテキストは端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">入力したテキスト</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">JSON</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">結果を表示</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">整形・検証の結果</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">入力したテキストは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： テキストの読み込み・変換・表示は、すべてお使いのブラウザの中で行います。入力したテキストをアップロードする仕組み自体がありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、入力したテキストや変換結果は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま変換すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、入力したテキストが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても変換できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページ自身は、外部のプログラムやフォント、広告を読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事のデータを外部の変換サイトに貼るのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること</h2>
+      <ul>
+        <li><b>整形</b>： インデント（2スペース／4スペース／タブ）を選んで、読みやすい形に整えます</li>
+        <li><b>圧縮</b>： 空白と改行を取り除いて、1行の最小形（minify）にします</li>
+        <li><b>検証</b>： 構文が正しいかを確かめます。エラーがある場合は、間違いのある場所を特定して「何行目の何文字目か」を表示します</li>
+      </ul>
+      <p>検証は、ブラウザ標準のJSONパーサ（JSON.parse）によるものです。JSONの仕様に厳密に従うため、末尾のカンマやシングルクォート、コメントなどはエラーになります。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 変換ロジック（テスト対象） =====
+  // JSONの整形・圧縮・検証を行う純粋関数群。DOMにもネットワークにも触れない。
+
+  // JSONの文法だけをなぞる軽いスキャナ。JSON.parseが失敗したときに、
+  // 最初におかしくなる位置を探すためだけに使う（値の解釈はしない）。
+  function locateJsonError(text) {
+    var pos = 0;
+    var len = text.length;
+    function fail(p) { throw { position: p }; }
+    function skipWs() {
+      while (pos < len) {
+        var c = text[pos];
+        if (c === " " || c === "\t" || c === "\n" || c === "\r") pos++;
+        else break;
+      }
+    }
+    function parseString() {
+      // text[pos] === '"'
+      pos++;
+      while (pos < len) {
+        var c = text[pos];
+        if (c === '"') { pos++; return; }
+        if (c === "\\") {
+          pos++;
+          if (pos >= len) fail(pos);
+          var e = text[pos];
+          if ("\"\\/bfnrt".indexOf(e) >= 0) { pos++; continue; }
+          if (e === "u") {
+            for (var i = 1; i <= 4; i++) {
+              if (pos + i >= len || !/[0-9a-fA-F]/.test(text[pos + i])) fail(pos + i);
+            }
+            pos += 5;
+            continue;
+          }
+          fail(pos);
+        }
+        if (c < " ") fail(pos); // 制御文字はそのまま書けない
+        pos++;
+      }
+      fail(pos); // 閉じ引用符がない
+    }
+    function parseNumber() {
+      if (text[pos] === "-") pos++;
+      if (pos >= len) fail(pos);
+      if (text[pos] === "0") pos++;
+      else if (/[1-9]/.test(text[pos])) { while (pos < len && /[0-9]/.test(text[pos])) pos++; }
+      else fail(pos);
+      if (text[pos] === ".") {
+        pos++;
+        if (pos >= len || !/[0-9]/.test(text[pos])) fail(pos);
+        while (pos < len && /[0-9]/.test(text[pos])) pos++;
+      }
+      if (text[pos] === "e" || text[pos] === "E") {
+        pos++;
+        if (text[pos] === "+" || text[pos] === "-") pos++;
+        if (pos >= len || !/[0-9]/.test(text[pos])) fail(pos);
+        while (pos < len && /[0-9]/.test(text[pos])) pos++;
+      }
+    }
+    function parseLiteral(word) {
+      if (text.substr(pos, word.length) !== word) fail(pos);
+      pos += word.length;
+    }
+    function parseValue() {
+      skipWs();
+      if (pos >= len) fail(pos);
+      var c = text[pos];
+      if (c === "{") parseObject();
+      else if (c === "[") parseArray();
+      else if (c === '"') parseString();
+      else if (c === "t") parseLiteral("true");
+      else if (c === "f") parseLiteral("false");
+      else if (c === "n") parseLiteral("null");
+      else if (c === "-" || /[0-9]/.test(c)) parseNumber();
+      else fail(pos);
+    }
+    function parseObject() {
+      pos++; // {
+      skipWs();
+      if (text[pos] === "}") { pos++; return; }
+      while (true) {
+        skipWs();
+        if (pos >= len || text[pos] !== '"') fail(pos);
+        parseString();
+        skipWs();
+        if (pos >= len || text[pos] !== ":") fail(pos);
+        pos++;
+        parseValue();
+        skipWs();
+        if (text[pos] === ",") { pos++; continue; }
+        if (text[pos] === "}") { pos++; return; }
+        fail(pos);
+      }
+    }
+    function parseArray() {
+      pos++; // [
+      skipWs();
+      if (text[pos] === "]") { pos++; return; }
+      while (true) {
+        parseValue();
+        skipWs();
+        if (text[pos] === ",") { pos++; continue; }
+        if (text[pos] === "]") { pos++; return; }
+        fail(pos);
+      }
+    }
+    try {
+      parseValue();
+      skipWs();
+      if (pos < len) return pos; // 後ろに余分な文字がある
+      return null;
+    } catch (e) {
+      if (e && typeof e.position === "number") return Math.min(e.position, len);
+      return null;
+    }
+  }
+
+  function jsonErrorInfo(text, err) {
+    var msg = err && err.message ? String(err.message) : "JSONの構文エラーです";
+    var info = { message: msg, position: null, line: null, column: null };
+    var pos = null;
+    var m = /position\s+(\d+)/i.exec(msg);
+    if (m) pos = parseInt(m[1], 10);
+    if (pos === null || isNaN(pos)) pos = locateJsonError(text);
+    if (pos !== null && !isNaN(pos)) {
+      if (pos > text.length) pos = text.length;
+      info.position = pos;
+      var before = text.slice(0, pos);
+      var lines = before.split("\n");
+      info.line = lines.length;
+      info.column = lines[lines.length - 1].length + 1;
+    }
+    return info;
+  }
+
+  function parseJson(text) {
+    if (typeof text !== "string" || text.trim() === "") {
+      return { ok: false, error: { message: "入力が空です", position: null, line: null, column: null } };
+    }
+    try {
+      return { ok: true, value: JSON.parse(text) };
+    } catch (e) {
+      return { ok: false, error: jsonErrorInfo(text, e) };
+    }
+  }
+
+  function formatJson(text, indent) {
+    var r = parseJson(text);
+    if (!r.ok) return r;
+    var space = indent === "tab" ? "\t" : (indent === 4 ? 4 : 2);
+    return { ok: true, output: JSON.stringify(r.value, null, space) };
+  }
+
+  function minifyJson(text) {
+    var r = parseJson(text);
+    if (!r.ok) return r;
+    return { ok: true, output: JSON.stringify(r.value) };
+  }
+
+  function validateJson(text) {
+    var r = parseJson(text);
+    if (!r.ok) return r;
+    return { ok: true, output: null };
+  }
+  // ===== 変換ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。入力内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/json-format/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+
+  var input = el("input"), output = el("output");
+
+  function updateCounts() {
+    el("inCount").textContent = input.value.length + "文字";
+    el("outCount").textContent = output.value.length + "文字";
+  }
+  function showError(info) {
+    var box = el("errBox");
+    el("okBox").classList.add("hidden");
+    var text = "エラー： " + info.message;
+    if (info.line !== null && info.column !== null) {
+      text = info.line + "行目 " + info.column + "文字目付近でエラー\n" + info.message;
+    }
+    box.textContent = text;
+    box.classList.remove("hidden");
+  }
+  function showOk(msg) {
+    var box = el("okBox");
+    el("errBox").classList.add("hidden");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function hideMsgs() {
+    el("errBox").classList.add("hidden");
+    el("okBox").classList.add("hidden");
+  }
+  function indentValue() {
+    var v = el("indent").value;
+    return v === "tab" ? "tab" : parseInt(v, 10);
+  }
+  function run(mode) {
+    hideMsgs();
+    var r;
+    if (mode === "minify") r = minifyJson(input.value);
+    else if (mode === "validate") r = validateJson(input.value);
+    else r = formatJson(input.value, indentValue());
+    if (!r.ok) { output.value = ""; updateCounts(); showError(r.error); return; }
+    markUsed();
+    if (mode === "validate") {
+      showOk("正しいJSONです。");
+    } else {
+      output.value = r.output;
+      showOk(mode === "minify" ? "圧縮しました。" : "整形しました。");
+    }
+    updateCounts();
+  }
+
+  el("formatBtn").addEventListener("click", function () { run("format"); });
+  el("minifyBtn").addEventListener("click", function () { run("minify"); });
+  el("validateBtn").addEventListener("click", function () { run("validate"); });
+  el("sampleBtn").addEventListener("click", function () {
+    input.value = '{"name":"Musing Lab","説明":"ブラウザの中だけで処理します","tools":["JSON整形","Base64変換"],"count":4,"公開":true,"note":null}';
+    updateCounts();
+    hideMsgs();
+  });
+  el("clearBtn").addEventListener("click", function () {
+    input.value = ""; output.value = ""; updateCounts(); hideMsgs();
+  });
+  el("copyBtn").addEventListener("click", function () {
+    if (!output.value) return;
+    var done = function () {
+      var m = el("copyMsg");
+      m.classList.remove("hidden");
+      setTimeout(function () { m.classList.add("hidden"); }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(output.value).then(done, function () {
+        output.select(); document.execCommand("copy"); done();
+      });
+    } else {
+      output.select(); document.execCommand("copy"); done();
+    }
+  });
+  input.addEventListener("input", updateCounts);
+  updateCounts();
+
+  var pageUrl = "https://musing-lab.com/tools/json-format/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("JSONの整形・圧縮・検証がブラウザの中だけでできるツール「JSON整形・検証」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+})();
+</script>
+</body>
+</html>
