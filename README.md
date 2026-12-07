@@ -27,6 +27,7 @@
 | [tools/base64/](tools/base64/) | [Base64変換](https://musing-lab.com/tools/base64/) | 公開済み |
 | [tools/url-encode/](tools/url-encode/) | [URLエンコード／デコード](https://musing-lab.com/tools/url-encode/) | 公開済み |
 | [tools/yaml-format/](tools/yaml-format/) | [YAML整形・JSON変換](https://musing-lab.com/tools/yaml-format/) | 公開済み |
+| [tools/qr-code/](tools/qr-code/) | [QRコード作成](https://musing-lab.com/tools/qr-code/) | 公開済み |
 
 ## ライセンス
 
