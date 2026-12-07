@@ -3,10 +3,11 @@
 # 取得・照合日: 2026-12-08
 #
 # ソース本体（このフォルダの index.html とバイト単位で一致します）
-9757ede7191d41f58e0a810ffff6f0a8a7c2ef2191d06371040ec70f743fb03f  index.html
+6fea284894225bea8335252630c2e04661a478b852ef4922da4f638edaeb1d7a  index.html
 #
-# 補足: 実際の配信レスポンスには、Cloudflare Web Analytics のビーコン
+# 補足: 今回の照合では、配信レスポンスはソース本体とバイト単位で
+# 完全一致しました（SHA-256も上記と同一）。
+# アクセスの条件によっては、Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
-# </body> の直前に自動で挿入されます。ビーコンを含む応答全体のSHA-256は
-# 下記のとおりで、ビーコンの行を取り除くと上記のソース本体と一致します。
-d27ce12166e75adc658cd0cb62ceaee2d917356febdf451cf7b9d3b95c2738d6  index.html（配信レスポンス全体、ビーコン含む）
+# </body> の直前に自動で挿入される場合があります。その場合も、
+# ビーコンの行を取り除くと上記のソース本体と一致します。
