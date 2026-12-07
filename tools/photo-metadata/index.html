@@ -149,14 +149,15 @@
         <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
         <polygon points="380,75 370,69 370,81" fill="#22303c"/>
         <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
-        <text x="260" y="140" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は、利用回数の匿名カウント（同じサイト内）だけです</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">写真のデータは、どちらの通信にも含まれません</text>
       </svg>
       <ul>
         <li><b>端末内処理</b>： 写真の読み込み・情報の除去・保存は、すべてお使いのブラウザの中で行います。ファイルをアップロードする仕組み自体がありません。</li>
-        <li><b>通信は匿名カウントだけ</b>： このページが出す通信は、「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエストだけです。写真のデータやファイル名は含まれません。</li>
-        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま写真を処理すると、出ていく通信を全部見ることができます。写真のデータが送られていないことを、その場で確認できます。</li>
+        <li><b>通信は2種類だけ</b>： 写真の処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、写真のデータやファイル名、写真に入っていた情報は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま写真を処理すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、写真のデータが送られていないことを、その場で確認できます。</li>
         <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても処理できます。通信が要らないことの、もうひとつの確かめ方です。</li>
-        <li><b>中身はこのページの中だけ</b>： 外部のプログラムやフォント、広告、解析タグは読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。</li>
+        <li><b>読み込むものは最小限に</b>： このページ自身は、外部のプログラムやフォント、広告を読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
       </ul>
       <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事の写真を外部の変換サイトに上げるのに抵抗がある——そういう場面のために作りました。</p>
       <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
@@ -170,7 +171,7 @@
         <li><b>説明・コメント</b>： Exifの説明文、XMP、コメント、PNGのテキスト情報</li>
         <li><b>その他の付属情報</b>： Photoshopの付属情報（IPTC等）、PNGの保存日時など</li>
       </ul>
-      <p>色の再現に関わる情報（カラープロファイルなど、写真の見た目を保つためのもの）は残します。除去の前に、その写真に何が入っているかを表示します。除去のあとは、もう一度読み直して「位置情報なし」になったことを確認してから渡します。</p>
+      <p>色の再現に関わる情報（カラープロファイルなど、写真の見た目を保つためのもの）は残します。また、写真の向きを示す情報（Orientation）も残します。これを消すと、スマホで撮った写真が横向きに表示されてしまうためです。向きの情報は、場所や日時を示すものではありません。除去の前に、その写真に何が入っているかを表示します。除去のあとは、もう一度読み直して「位置情報なし」になったことを確認してから渡します（向きの情報だけが残っている場合も、その旨を表示します）。</p>
     </div>
   </div>
 </main>
@@ -214,7 +215,8 @@
   function parseTiff(b, start, len) {
     var info = {
       make: null, model: null, software: null, artist: null,
-      dateTime: null, dateTimeOriginal: null, gps: null
+      dateTime: null, dateTimeOriginal: null, gps: null,
+      orientation: null, onlyOrientation: false
     };
     if (!b || len < 8 || start + len > b.length) return info;
     var end = start + len;
@@ -297,6 +299,9 @@
 
     try {
       var ifd0 = readIfd(read32(start + 4));
+      info.orientation = firstNum(ifd0[0x0112]);
+      // IFD0のエントリがOrientationだけなら「向きの情報のみ」と判定できる
+      info.onlyOrientation = info.orientation !== null && Object.keys(ifd0).length === 1;
       info.make = asciiOf(ifd0[0x010F]);
       info.model = asciiOf(ifd0[0x0110]);
       info.software = asciiOf(ifd0[0x0131]);
@@ -327,6 +332,10 @@
     for (var i = 0; i < keys.length; i++) {
       if (!dst[keys[i]] && src[keys[i]]) dst[keys[i]] = src[keys[i]];
     }
+    if (dst.orientation == null && src.orientation != null) {
+      dst.orientation = src.orientation;
+      dst.onlyOrientation = !!src.onlyOrientation;
+    }
     if (!dst.gps && src.gps) dst.gps = src.gps;
     return dst;
   }
@@ -341,6 +350,8 @@
       model: null,
       software: null,
       artist: null,
+      orientation: null,
+      onlyOrientation: false,
       metaBlocks: [],
       items: []
     };
@@ -368,6 +379,34 @@
 
   // --- JPEG ---
   var EXIF_SIG = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00]; // "Exif\0\0"
+  // Orientation（タグ0x0112）だけを含む最小のTIFFを作る。
+  // 向きの情報は場所や日時を示すものではなく、消すと表示の向きが崩れるため残す。
+  function buildMinimalTiff(orientation) {
+    var t = new Uint8Array(26);
+    t[0] = 0x49; t[1] = 0x49;             // "II"（リトルエンディアン）
+    t[2] = 42; t[3] = 0;                   // TIFFマジック
+    t[4] = 8;                              // IFD0オフセット = 8
+    t[8] = 1;                              // エントリ数 = 1
+    t[10] = 0x12; t[11] = 0x01;            // タグ 0x0112（Orientation）
+    t[12] = 3;                             // 型 SHORT
+    t[14] = 1;                             // 個数 1
+    t[18] = orientation & 0xFF;            // 値（インライン）
+    return t;                              // 次IFDオフセット（22〜25）は0
+  }
+  function buildMinimalExifSegment(orientation) {
+    var tiff = buildMinimalTiff(orientation);
+    var segLen = 2 + 6 + tiff.length;      // 長さフィールド自身(2) + "Exif\0\0"(6) + TIFF
+    var out = new Uint8Array(2 + segLen);
+    out[0] = 0xFF; out[1] = 0xE1;
+    out[2] = (segLen >> 8) & 0xFF; out[3] = segLen & 0xFF;
+    out.set(EXIF_SIG, 4);
+    out.set(tiff, 10);
+    return out;
+  }
+  // 残すべきOrientationか（1=正向き・範囲外は残さない）
+  function keepableOrientation(v) {
+    return v !== null && v !== undefined && v >= 2 && v <= 8;
+  }
   function segStartsWith(b, off, str) {
     if (off + str.length > b.length) return false;
     for (var i = 0; i < str.length; i++) if (b[off + i] !== str.charCodeAt(i)) return false;
@@ -427,12 +466,18 @@
   function stripJpeg(b) {
     var parts = [b.slice(0, 2)];
     var removed = [];
-    var ok = true;
+    var kept = [];
+    var keptInserted = false;
     scanJpeg(b, function (marker, off, len) {
       var dataOff = off + 4;
       var drop = null;
+      var orientation = null;
       if (marker === 0xE1) {
-        if (bytesEqualAt(b, dataOff, EXIF_SIG)) drop = "Exif";
+        if (bytesEqualAt(b, dataOff, EXIF_SIG)) {
+          drop = "Exif";
+          var t = parseTiff(b, dataOff + 6, len - 10);
+          if (t) orientation = t.orientation;
+        }
         else if (segStartsWith(b, dataOff, "http://ns.adobe.com/xap/1.0/")) drop = "XMP";
         else if (segStartsWith(b, dataOff, "http://ns.adobe.com/xmp/extension/")) drop = "XMP拡張";
       } else if (marker === 0xFE) drop = "コメント";
@@ -440,6 +485,12 @@
       else if (marker === 0xEC) drop = "付属情報";
       if (drop) {
         if (removed.indexOf(drop) < 0) removed.push(drop);
+        // Exifを消すときは、向きの情報だけを含む最小のExifに置き換える
+        if (drop === "Exif" && !keptInserted && keepableOrientation(orientation)) {
+          parts.push(buildMinimalExifSegment(orientation));
+          kept.push("向きの情報");
+          keptInserted = true;
+        }
       } else {
         parts.push(b.slice(off, off + len));
       }
@@ -450,11 +501,42 @@
     var out = new Uint8Array(total);
     var p = 0;
     for (i = 0; i < parts.length; i++) { out.set(parts[i], p); p += parts[i].length; }
-    return { bytes: out, removed: removed };
+    return { bytes: out, removed: removed, kept: kept };
   }
 
   // --- PNG ---
   var PNG_REMOVE = { eXIf: "Exif", tEXt: "テキスト情報", zTXt: "テキスト情報", iTXt: "テキスト情報", tIME: "保存日時" };
+  // 新しいチャンクを作るために必要なCRC32（チャンク種別＋データが対象）
+  var CRC_TABLE = null;
+  function crc32(b, start, len) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE.push(c >>> 0);
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < len; i++) crc = CRC_TABLE[(crc ^ b[start + i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buildPngChunk(type, data) {
+    var out = new Uint8Array(12 + data.length);
+    out[0] = (data.length >>> 24) & 0xFF;
+    out[1] = (data.length >>> 16) & 0xFF;
+    out[2] = (data.length >>> 8) & 0xFF;
+    out[3] = data.length & 0xFF;
+    for (var i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    var crc = crc32(out, 4, 4 + data.length);
+    var co = 8 + data.length;
+    out[co] = (crc >>> 24) & 0xFF;
+    out[co + 1] = (crc >>> 16) & 0xFF;
+    out[co + 2] = (crc >>> 8) & 0xFF;
+    out[co + 3] = crc & 0xFF;
+    return out;
+  }
   function scanPng(b, cb) {
     var pos = 8;
     while (pos + 8 <= b.length) {
@@ -506,10 +588,21 @@
   function stripPng(b) {
     var parts = [b.slice(0, 8)];
     var removed = [];
-    scanPng(b, function (type, off, total) {
+    var kept = [];
+    var keptInserted = false;
+    scanPng(b, function (type, off, total, dataOff, len) {
       var label = PNG_REMOVE[type];
       if (label) {
         if (removed.indexOf(label) < 0) removed.push(label);
+        // eXIfを消すときは、向きの情報だけを含む最小のeXIfに置き換える（JPEGと同じ方針）
+        if (type === "eXIf" && !keptInserted) {
+          var t = parseTiff(b, dataOff, len);
+          if (t && keepableOrientation(t.orientation)) {
+            parts.push(buildPngChunk("eXIf", buildMinimalTiff(t.orientation)));
+            kept.push("向きの情報");
+            keptInserted = true;
+          }
+        }
       } else {
         parts.push(b.slice(off, off + total));
       }
@@ -520,7 +613,7 @@
     var out = new Uint8Array(totalLen);
     var p = 0;
     for (i = 0; i < parts.length; i++) { out.set(parts[i], p); p += parts[i].length; }
-    return { bytes: out, removed: removed };
+    return { bytes: out, removed: removed, kept: kept };
   }
 
   // --- 共通入口 ---
@@ -622,7 +715,9 @@
       var blocks = document.createElement("div");
       blocks.className = "file-sub";
       blocks.style.marginTop = "8px";
-      blocks.textContent = "含まれている情報： " + info.metaBlocks.join("、");
+      blocks.textContent = info.onlyOrientation
+        ? "含まれている情報： 向きの情報（Orientation）のみ"
+        : "含まれている情報： " + info.metaBlocks.join("、");
       card.appendChild(blocks);
     } else {
       var none = document.createElement("div");
@@ -640,7 +735,7 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = info.metaBlocks.length ? "消してダウンロード" : "そのままダウンロード";
+    btn.textContent = (info.metaBlocks.length && !info.onlyOrientation) ? "消してダウンロード" : "そのままダウンロード";
     btn.addEventListener("click", function () { download(entry); });
     card.appendChild(btn);
     entry.dlBtn = btn;
@@ -655,7 +750,11 @@
     var reInfo = inspectImage(res.bytes);
     entry.cleanBytes = res.bytes;
     entry.removed = res.removed;
-    entry.verified = !reInfo.hasGps && reInfo.metaBlocks.length === 0;
+    entry.kept = res.kept || [];
+    // 向きの情報だけが残っている状態も「確認OK」とする（それ以外が残っていたらNG）
+    entry.verified = !reInfo.hasGps && reInfo.items.length === 0 &&
+      (reInfo.metaBlocks.length === 0 ||
+       (reInfo.metaBlocks.length === 1 && reInfo.onlyOrientation));
     entry.reInfo = reInfo;
     return entry.cleanBytes;
   }
@@ -672,8 +771,14 @@
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     if (entry.removed && entry.removed.length) {
+      var verifiedText = entry.verified
+        ? (entry.kept && entry.kept.length ? "位置情報・メタデータなし（向きの情報を除く）" : "位置情報・メタデータなし")
+        : "一部の情報が残っている可能性があります";
       entry.statusEl.textContent = "除去した情報： " + entry.removed.join("、") +
-        " ／ 除去後の確認： " + (entry.verified ? "位置情報・メタデータなし" : "一部の情報が残っている可能性があります") +
+        " ／ 除去後の確認： " + verifiedText +
+        (entry.kept && entry.kept.length
+          ? " ／ 残した情報： " + entry.kept.join("、") + "（表示の向きが崩れないようにするため）"
+          : "") +
         " ／ " + fmtSize(entry.file.size) + " → " + fmtSize(bytes.length);
     } else {
       entry.statusEl.textContent = "ダウンロードしました（" + fmtSize(bytes.length) + "）";
