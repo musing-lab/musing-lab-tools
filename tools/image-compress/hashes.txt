@@ -3,7 +3,7 @@
 # 取得・照合日: 2026-12-08
 #
 # ソース本体（このフォルダの index.html とバイト単位で一致します）
-3fed501df2193a1373290e5d84df3521abc64facc602d2bf60c260ee88728c1f  index.html
+11600afe04ec2f6ac85563274d40eb5acd29c7b5a712aea4473edfae43d77c4d  index.html
 #
 # 補足: ブラウザ向けの配信レスポンスには、Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
