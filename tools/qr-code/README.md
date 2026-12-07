@@ -75,3 +75,7 @@ node tests/qr-code-tests.js
 MIT License（リポジトリ全体の [LICENSE](../../LICENSE) を参照してください）。同梱の qrcodegen.js は Project Nayuki の著作物で、ファイル冒頭に同ライセンスの全文が含まれています。
 
 ※「QRコード」は、株式会社デンソーウェーブの登録商標です。
+
+## スターとフォロー
+
+役に立ったら、このリポジトリ（[musing-lab-tools](https://github.com/musing-lab/musing-lab-tools)）へのスターと、[musing-lab](https://github.com/musing-lab) のフォローをお願いします。
