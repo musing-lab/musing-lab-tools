@@ -1,0 +1,12 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/base64/
+# 取得・照合日: 2026-12-08
+#
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+1d66c923c5ae2bd1b047908cb8133e75db1686734b6439fe769352f01d3deea1  index.html
+#
+# 補足: 今回の照合では、配信レスポンスには Cloudflare Web Analytics の
+# ビーコン（static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# </body> 直前に自動挿入されていました（配信レスポンス全体のSHA-256: 8fb02fb9095ad6159147cb27ac4fbf3667db7f82460f2cafe6419ecf8e18da1e）。
+# その1行を取り除くと、配信ファイルは上記のソース本体とバイト単位で
+# 完全一致することを確認しました。
