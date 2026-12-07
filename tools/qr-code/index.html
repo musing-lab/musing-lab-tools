@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QRコード作成 | Musing Lab</title>
+<meta name="description" content="テキストやURLからQRコードを作るツール。会員登録なし・有効期限なし・読み取り回数の制限なし。処理はブラウザの中だけで、入力したテキストはサーバーに送られません。">
+<meta property="og:title" content="QRコード作成 | Musing Lab">
+<meta property="og:description" content="QRコードを、登録なし・期限なしで。端末の中だけで作成し、入力テキストはサーバーに送られません。">
+<meta property="og:url" content="https://musing-lab.com/tools/qr-code/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/qr-code.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/qr-code.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn.small { font-size: 13px; padding: 8px 16px; margin-top: 0; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .err {
+    background: #fdf0ef; border: 1px solid #f0c6c3; color: #8f2f2b;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .warn {
+    background: #fdf6e8; border: 1px solid #ecd9a8; color: #7a5b14;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+  }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  textarea {
+    width: 100%; min-height: 110px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.6; color: var(--ink); background: #fff; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  .field-label:first-child { margin-top: 0; }
+  .field-label .cnt { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .controls .spacer { flex: 1; }
+  .controls label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  select {
+    font-family: inherit; font-size: 14px; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+  }
+  input[type="color"] {
+    width: 44px; height: 32px; padding: 0; border: 1px solid var(--line);
+    border-radius: 8px; background: #fff; cursor: pointer;
+  }
+  .preview-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
+  .preview-wrap canvas {
+    max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px;
+    image-rendering: pixelated;
+  }
+  .info { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; line-height: 1.7; }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/">← トップへ</a>
+</header>
+<main>
+  <h1>QRコード作成</h1>
+  <p class="subtitle">テキストやURLから、QRコードを作ります。会員登録なし・有効期限なし・読み取り回数の制限なし。<br>処理はすべてこの端末の中だけ。入力したテキストがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="field-label">入力（テキスト・URL）<span class="cnt" id="inCount">0文字</span></div>
+      <textarea id="input" placeholder="https://example.com/ または 任意のテキスト" spellcheck="false"></textarea>
+      <div class="controls">
+        <label>サイズ
+          <select id="sizeSel">
+            <option value="256">256px</option>
+            <option value="512" selected>512px</option>
+            <option value="1024">1024px</option>
+            <option value="2048">2048px</option>
+          </select>
+        </label>
+        <label>誤り訂正
+          <select id="eclSel">
+            <option value="L">L（約7%）</option>
+            <option value="M" selected>M（約15%）</option>
+            <option value="Q">Q（約25%）</option>
+            <option value="H">H（約30%）</option>
+          </select>
+        </label>
+        <span class="spacer"></span>
+        <button class="btn sub small" id="sampleBtn" type="button">サンプル入力</button>
+        <button class="btn sub small" id="clearBtn" type="button">クリア</button>
+      </div>
+      <div class="controls">
+        <label>模様の色 <input type="color" id="fgColor" value="#000000"> <span id="fgHex">#000000</span></label>
+        <label>背景の色 <input type="color" id="bgColor" value="#ffffff"> <span id="bgHex">#ffffff</span></label>
+      </div>
+      <p class="warn hidden" id="contrastBox"></p>
+      <p class="err hidden" id="errBox"></p>
+      <div class="preview-wrap" id="previewWrap">
+        <canvas id="qrCanvas" width="290" height="290"></canvas>
+        <p class="info" id="infoLine"></p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="downloadBtn" type="button">PNGでダウンロード</button>
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+      <p class="note">作ったQRコードは、ただの画像（PNG）です。サービス側で読み取りを中継する仕組みではないので、有効期限で止まったり、読み取り回数を制限されたりすることはありません。印刷物にもそのまま使えます。色を変えた場合は、配布する前に必ず、実際のスマホで読み取れるか試してください。</p>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：入力したテキストは端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">入力したテキスト</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">テキスト・URL</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">結果を表示</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">PNGで保存</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">入力したテキストは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： QRコードの生成・表示・PNGの保存は、すべてお使いのブラウザの中で行います。入力したテキストをアップロードする仕組み自体がありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、入力したテキストや生成したQRコードの内容は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま生成すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、入力したテキストが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても生成できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページが読み込むプログラムは、QRコードの生成に使う「qrcodegen」（バージョン1.8.0、Project Nayuki、MITライセンス）だけです。外部のサーバーからは読み込まず、このサイトの中に置いたものを読み込みます。広告や外部フォントは読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事のデータを外部の変換サイトに貼るのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること</h2>
+      <ul>
+        <li><b>登録なし・期限なし</b>： 会員登録は不要です。作ったQRコードは画像ファイルそのものなので、有効期限や読み取り回数の制限もありません</li>
+        <li><b>サイズが選べる</b>： PNGの大きさは256／512／1024／2048pxから選べます（モジュール数に合わせて、選んだ大きさを超えない整数倍で出力します。実際のpx数はプレビューの下に表示します）</li>
+        <li><b>誤り訂正レベルが選べる</b>： L／M／Q／Hは、汚れや欠けで読めなくなる前に復元できる割合（約7%／15%／25%／30%）です。印刷物や屋外では高めが安心ですが、そのぶん模様は細かくなります。選んだレベルそのままで生成し、自動で引き上げることはしません</li>
+        <li><b>色が変えられる</b>： 模様と背景の色を選べます。コントラスト（明暗差）が小さいと読み取りにくくなるため、その場合は注意を表示します</li>
+        <li><b>日本語に対応</b>： 日本語のテキストも、UTF-8として正しくQRコード化します</li>
+      </ul>
+      <p>入るデータ量には上限があります（QRコードの規格上、最大でも約3,000バイト程度まで）。URLや短い文章向けの道具です。長すぎる場合はエラーでお知らせします。</p>
+      <p class="note">※「QRコード」は、株式会社デンソーウェーブの登録商標です。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script src="qrcodegen.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 変換ロジック（テスト対象） =====
+  // QRコードの生成と、色・コントラストの判定を行う純粋関数群。DOMにもネットワークにも触れない。
+  // QRコード生成そのものは、同梱の qrcodegen（Project Nayuki、MITライセンス）に任せる。
+  // テストでは、このブロックと qrcodegen.js を読み込んで検証する。
+
+  var ECL_LIST = ["L", "M", "Q", "H"];
+  var QUIET_MODULES = 4; // QRコードの周囲に必要な余白（モジュール数）
+
+  function eclObject(lib, name) {
+    switch (name) {
+      case "L": return lib.QrCode.Ecc.LOW;
+      case "M": return lib.QrCode.Ecc.MEDIUM;
+      case "Q": return lib.QrCode.Ecc.QUARTILE;
+      case "H": return lib.QrCode.Ecc.HIGH;
+      default: return null;
+    }
+  }
+
+  // UTF-8としてのバイト数を数える（容量の目安とエラー表示に使う）
+  function utf8ByteLength(text) {
+    var bytes = 0;
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      if (code < 0x80) bytes += 1;
+      else if (code < 0x800) bytes += 2;
+      else if (code >= 0xD800 && code <= 0xDBFF) bytes += 2; // サロゲートペアの後半と合わせて4バイト
+      else if (code >= 0xDC00 && code <= 0xDFFF) bytes += 2;
+      else bytes += 3;
+    }
+    return bytes;
+  }
+
+  // テキストからQRコードのモジュール配置を作る。
+  // 戻り値: { ok:true, size, version, ecl, modules:[bool...]（行優先） } または { ok:false, error:{message} }
+  // 誤り訂正レベルは、選ばれたものをそのまま使う（boostEcl=false）。
+  function generateQr(text, eclName, lib) {
+    if (typeof text !== "string" || text.trim() === "") {
+      return { ok: false, error: { message: "入力が空です" } };
+    }
+    var ecl = eclObject(lib, eclName);
+    if (!ecl) {
+      return { ok: false, error: { message: "誤り訂正レベルの指定が不正です" } };
+    }
+    var qr;
+    try {
+      var segs = lib.QrSegment.makeSegments(text);
+      qr = lib.QrCode.encodeSegments(segs, ecl, 1, 40, -1, false);
+    } catch (e) {
+      return { ok: false, error: {
+        message: "テキストが長すぎて、QRコードに収まりません（" + utf8ByteLength(text) + "バイト）。短くしてください。",
+        detail: String(e && e.message ? e.message : e)
+      } };
+    }
+    var size = qr.size;
+    var modules = new Array(size * size);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        modules[y * size + x] = qr.getModule(x, y);
+      }
+    }
+    return { ok: true, size: size, version: qr.version, ecl: eclName, modules: modules };
+  }
+
+  // "#rrggbb" を {r,g,b} に変換する。不正なら null。
+  function parseHexColor(s) {
+    if (typeof s !== "string") return null;
+    var m = /^#([0-9a-fA-F]{6})$/.exec(s.trim());
+    if (!m) return null;
+    var v = parseInt(m[1], 16);
+    return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+  }
+
+  // WCAGの相対輝度
+  function relativeLuminance(rgb) {
+    function f(c) {
+      var s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * f(rgb.r) + 0.7152 * f(rgb.g) + 0.0722 * f(rgb.b);
+  }
+
+  // コントラスト比（1〜21）。明るい方を分子にする。
+  function contrastRatio(fgRgb, bgRgb) {
+    var l1 = relativeLuminance(fgRgb);
+    var l2 = relativeLuminance(bgRgb);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  // QRコードとしての読み取りやすさを判定する。
+  // level: "ok" | "warn"（読み取りにくい場合がある） | "bad"（ほぼ読めない）
+  function contrastLevel(fgHex, bgHex) {
+    var fg = parseHexColor(fgHex), bg = parseHexColor(bgHex);
+    if (!fg || !bg) return { level: "bad", ratio: 0, message: "色の指定が不正です" };
+    var ratio = contrastRatio(fg, bg);
+    var lumFg = relativeLuminance(fg), lumBg = relativeLuminance(bg);
+    if (lumFg >= lumBg) {
+      return { level: "bad", ratio: ratio,
+        message: "模様の色が背景より明るい（または同じ）ため、このままでは読み取れない可能性が高いです。模様は暗く、背景は明るくしてください。" };
+    }
+    if (ratio < 3) {
+      return { level: "warn", ratio: ratio,
+        message: "模様と背景のコントラストが小さい（比 " + ratio.toFixed(1) + ":1）ため、読み取りにくい場合があります。使う前に、実際のスマホで読み取れるか試してください。" };
+    }
+    return { level: "ok", ratio: ratio, message: "" };
+  }
+
+  // 出力PNGの寸法計画。余白（片側4モジュール）を含み、選ばれた大きさを超えない整数倍にする。
+  function planOutput(size, requestedPx) {
+    var total = size + QUIET_MODULES * 2;
+    var scale = Math.max(1, Math.floor(requestedPx / total));
+    return { scale: scale, px: total * scale, totalModules: total, quiet: QUIET_MODULES };
+  }
+  // ===== 変換ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。入力内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/qr-code/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+
+  var input = el("input");
+  var canvas = el("qrCanvas");
+  var lastResult = null;
+
+  function showError(msg) {
+    var box = el("errBox");
+    box.textContent = "エラー： " + msg;
+    box.classList.remove("hidden");
+  }
+  function hideError() { el("errBox").classList.add("hidden"); }
+
+  function updateContrast() {
+    var fg = el("fgColor").value, bg = el("bgColor").value;
+    el("fgHex").textContent = fg;
+    el("bgHex").textContent = bg;
+    var r = contrastLevel(fg, bg);
+    var box = el("contrastBox");
+    if (r.level === "ok") { box.classList.add("hidden"); box.textContent = ""; }
+    else { box.textContent = "注意： " + r.message; box.classList.remove("hidden"); }
+    return r;
+  }
+
+  function render() {
+    el("inCount").textContent = input.value.length + "文字";
+    updateContrast();
+    var r = generateQr(input.value, el("eclSel").value, qrcodegen);
+    lastResult = r.ok ? r : null;
+    if (!r.ok) {
+      if (input.value.trim() === "") { hideError(); }
+      else showError(r.error.message);
+      el("downloadBtn").disabled = true;
+      el("infoLine").textContent = "";
+      var ctx0 = canvas.getContext("2d");
+      ctx0.fillStyle = "#ffffff"; ctx0.fillRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    hideError();
+    markUsed();
+    var plan = planOutput(r.size, parseInt(el("sizeSel").value, 10));
+    canvas.width = plan.px;
+    canvas.height = plan.px;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = el("bgColor").value;
+    ctx.fillRect(0, 0, plan.px, plan.px);
+    ctx.fillStyle = el("fgColor").value;
+    for (var y = 0; y < r.size; y++) {
+      for (var x = 0; x < r.size; x++) {
+        if (r.modules[y * r.size + x]) {
+          ctx.fillRect((x + plan.quiet) * plan.scale, (y + plan.quiet) * plan.scale, plan.scale, plan.scale);
+        }
+      }
+    }
+    el("downloadBtn").disabled = false;
+    el("infoLine").textContent =
+      "バージョン " + r.version + "（" + r.size + "×" + r.size + " モジュール）／誤り訂正 " + r.ecl +
+      "／出力 " + plan.px + "×" + plan.px + " px／データ " + utf8ByteLength(input.value) + " バイト";
+  }
+
+  var debounce = null;
+  function scheduleRender() {
+    if (debounce) clearTimeout(debounce);
+    debounce = setTimeout(render, 120);
+  }
+
+  input.addEventListener("input", scheduleRender);
+  el("eclSel").addEventListener("change", render);
+  el("sizeSel").addEventListener("change", render);
+  el("fgColor").addEventListener("input", render);
+  el("bgColor").addEventListener("input", render);
+  el("sampleBtn").addEventListener("click", function () {
+    input.value = "https://musing-lab.com/";
+    render();
+  });
+  el("clearBtn").addEventListener("click", function () {
+    input.value = "";
+    render();
+  });
+  el("downloadBtn").addEventListener("click", function () {
+    if (!lastResult) return;
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "qrcode.png";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          URL.revokeObjectURL(a.href);
+          a.remove();
+        }, 400);
+      }, "image/png");
+    } else {
+      var a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "qrcode.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  });
+
+  var pageUrl = "https://musing-lab.com/tools/qr-code/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("登録なし・期限なしでQRコードが作れるツール「QRコード作成」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+
+  render();
+})();
+</script>
+</body>
+</html>
