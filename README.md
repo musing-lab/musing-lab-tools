@@ -21,7 +21,7 @@
 
 | フォルダ | ツール | 状態 |
 | --- | --- | --- |
-| tools/photo-metadata/ | 写真の位置情報を消す | 準備中 |
+| tools/photo-metadata/ | [写真の位置情報を消す](https://musing-lab.com/tools/photo-metadata/) | 公開済み |
 
 ## ライセンス
 
