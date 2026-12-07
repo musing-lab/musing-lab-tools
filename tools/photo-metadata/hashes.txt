@@ -4,7 +4,7 @@
 #
 # ソース本体（このフォルダの index.html とバイト単位で一致します。
 # 2026-12-08の照合では、実際の配信レスポンスもこのハッシュと一致しました）
-6fea284894225bea8335252630c2e04661a478b852ef4922da4f638edaeb1d7a  index.html
+8b0dd7a4891875d3ae06363478eb35e97ceb810635b93552d1bda9aeff4a97e5  index.html
 #
 # 補足: 配信の経路によっては、Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
