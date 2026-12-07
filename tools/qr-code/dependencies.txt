@@ -1,0 +1,11 @@
+使用している外部ライブラリ
+
+qrcodegen 1.8.0（MIT License、Project Nayuki）
+  入手元: GitHub の nayuki/QR-Code-generator リリース v1.8.0 の
+          qrcodegen-v1.8.0-es6.js（TypeScriptからコンパイルされた配布物）
+  配置: このフォルダの qrcodegen.js（サイトでも同じファイルを配信しています）
+  SHA-256: 6a1116192ed1dd67fa1bf31e77f5817103d71c23bbac24c382e698b7668bdd01
+
+CDNからは読み込まず、同梱したファイルだけを使います。
+それ以外の外部ライブラリは使用していません。
+外部から読み込むフォント、スタイルシートはありません。
