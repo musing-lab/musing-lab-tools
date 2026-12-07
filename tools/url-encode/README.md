@@ -5,7 +5,7 @@ Musing Lab で公開している開発者向けツール「URLエンコード／
 - 公開ページ: https://musing-lab.com/tools/url-encode/
 - このフォルダの `index.html` が、サイトで配信しているものと同じソースです
 
-サイトの運営は安斎健志が行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
+サイトの運営はMusing Labが行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
 
 ## できること
 
