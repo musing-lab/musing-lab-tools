@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>画像→PDF変換 | Musing Lab</title>
+<meta name="description" content="複数の画像（JPEG・PNG）を1つのPDFにまとめるツール。JPEGは再エンコードせずそのまま埋め込むので画質は変わりません。処理はブラウザの中だけで、ファイルはサーバーに送られません。">
+<meta property="og:title" content="画像→PDF変換 | Musing Lab">
+<meta property="og:description" content="複数の画像を1つのPDFに。JPEGはそのまま埋め込むので画質そのまま。処理は端末の中だけです。">
+<meta property="og:url" content="https://musing-lab.com/tools/images-to-pdf/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/images-to-pdf.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/images-to-pdf.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 14px; padding: 28px 16px;
+    text-align: center; cursor: pointer; background: var(--bg);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .big { font-size: 16px; font-weight: 800; }
+  .drop .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.7; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .err {
+    background: #fdf0ef; border: 1px solid #f0c6c3; color: #8f2f2b;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .ok-msg {
+    background: #edf7f1; border: 1px solid #bfe3cf; color: #1d6b45;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+  }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  .settings { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .setting label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .setting select {
+    width: 100%; font-size: 15px; font-family: inherit; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--card);
+  }
+  .setting .val { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.7; }
+  .file-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .file-head { display: flex; gap: 12px; align-items: flex-start; }
+  .file-head img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; background: var(--bg); }
+  .file-meta { min-width: 0; flex: 1; }
+  .file-name { font-size: 14px; font-weight: 700; word-break: break-all; }
+  .file-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.7; }
+  .file-sub.bad { color: var(--bad); }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; font-size: 13px; padding: 4px 10px; cursor: pointer; flex: none;
+    font-family: inherit;
+  }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/">← トップへ</a>
+</header>
+<main>
+  <h1>画像→PDF変換</h1>
+  <p class="subtitle">複数の画像（JPEG・PNG）を、1つのPDFにまとめます。JPEGは再エンコードせずそのまま埋め込むので、画質は変わりません。<br>処理はすべてこの端末の中だけ。ファイルがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="drop" id="drop">
+        <div class="big">画像をここにドロップ</div>
+        <div class="small">またはクリックして選択（複数可）<br>対応形式： JPEG / PNG</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple class="hidden">
+
+      <div class="settings">
+        <div class="setting">
+          <label for="pageMode">ページの大きさ</label>
+          <select id="pageMode">
+            <option value="fit" selected>画像に合わせる（画像そのままの大きさのページ）</option>
+            <option value="a4">A4に収める（余白つき。印刷向き）</option>
+          </select>
+          <div class="val">「画像に合わせる」では、1ピクセルを1ポイント（1/72インチ）としてページを作ります。写真など大きな画像では、ページも大きくなります。</div>
+        </div>
+      </div>
+
+      <div id="fileList"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="buildBtn" type="button" disabled>PDFを作成してダウンロード</button>
+      </div>
+      <p class="ok-msg hidden" id="okBox"></p>
+      <p class="err hidden" id="errBox"></p>
+      <div class="btn-row">
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+      <p class="note">ページの順番は、ファイルの一覧の上から順です（↑↓で並べ替えできます）。JPEGは元のデータをそのまま埋め込むため、画質は変わらず、位置情報などのメタデータも画像データの一部としてそのまま残ります。気になる場合は、先に「<a href="/tools/photo-metadata/">写真の位置情報を消す</a>」で消してから入れてください。PNGも、透過情報を保ったまま埋め込みます。</p>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：画像ファイルは端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">あなたの画像</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">JPEG / PNG</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">ダウンロード</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">1つのPDF</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">ファイルのデータは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： 画像の読み込み・PDFの組み立て・保存は、すべてお使いのブラウザの中で行います。ファイルをアップロードする仕組み自体がありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、ファイルのデータやファイル名は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま処理すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、ファイルのデータが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても処理できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページが読み込むプログラムは、PDFの読み書きに使う「pdf-lib」（バージョン1.17.1、MITライセンス）だけです。外部のサーバーからは読み込まず、このサイトの中に置いたものを読み込みます。広告や外部フォントは読み込んでいません。処理のコードは、このページのソースを表示すれば読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事の書類写真を外部の変換サイトに上げるのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること</h2>
+      <ul>
+        <li><b>まとめる</b>： 複数のJPEG・PNGを、一覧の順番どおりに1つのPDFにします（1枚だけでも作れます）</li>
+        <li><b>ページの大きさ</b>： 「画像に合わせる」（画像そのままの大きさ）か「A4に収める」（縦横を画像の向きに合わせ、余白つきで配置）が選べます</li>
+        <li><b>画質</b>： JPEGは元のデータをそのまま埋め込むため、再圧縮による劣化はありません</li>
+      </ul>
+      <p>PDFの組み立てには、実績のあるライブラリ「pdf-lib」（バージョン1.17.1、MITライセンス）を使っています。対応形式はJPEGとPNGのみで、HEICやWebPには対応していません（WebPは「<a href="/tools/image-compress/">画像の圧縮・リサイズ</a>」でJPEGに変換してから使えます）。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script src="pdf-lib.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 処理ロジック（テスト対象） =====
+  // 画像の判定・寸法取得・ページ配置の計算と、PDFの組み立てを行う関数群。
+  // 配置計算はDOMにもネットワークにも触れない。PDFの組み立ては pdf-lib（lib として渡される）を使う。
+
+  var A4_W = 595.28;
+  var A4_H = 841.89;
+  var A4_MARGIN = 36;
+
+  function imageKind(bytes) {
+    if (bytes && bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return "jpeg";
+    if (bytes && bytes.length >= 8 &&
+        bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+        bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A) return "png";
+    return null;
+  }
+
+  // JPEGのSOFマーカーから寸法を読む
+  function jpegSize(bytes) {
+    var i = 2;
+    while (i + 9 <= bytes.length) {
+      if (bytes[i] !== 0xFF) { i++; continue; }
+      var marker = bytes[i + 1];
+      if (marker === 0xD8 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD9)) { i += 2; continue; }
+      if (marker === 0xDA) break;
+      var len = (bytes[i + 2] << 8) + bytes[i + 3];
+      if (len < 2) return null;
+      var isSof = marker >= 0xC0 && marker <= 0xCF && marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC;
+      if (isSof) {
+        var h = (bytes[i + 5] << 8) + bytes[i + 6];
+        var w = (bytes[i + 7] << 8) + bytes[i + 8];
+        if (w > 0 && h > 0) return { width: w, height: h };
+        return null;
+      }
+      i += 2 + len;
+    }
+    return null;
+  }
+
+  // PNGのIHDRから寸法を読む
+  function pngSize(bytes) {
+    if (!bytes || bytes.length < 24) return null;
+    var w = bytes[16] * 16777216 + (bytes[17] << 16) + (bytes[18] << 8) + bytes[19];
+    var h = bytes[20] * 16777216 + (bytes[21] << 16) + (bytes[22] << 8) + bytes[23];
+    if (w > 0 && h > 0) return { width: w, height: h };
+    return null;
+  }
+
+  function imageSize(bytes) {
+    var kind = imageKind(bytes);
+    if (kind === "jpeg") return jpegSize(bytes);
+    if (kind === "png") return pngSize(bytes);
+    return null;
+  }
+
+  // 画像をページ内に収める配置（中央寄せ）。yはPDF座標（下が原点）だが、中央寄せなので上下対称で同じ値になる
+  function fitRect(imgW, imgH, pageW, pageH, margin) {
+    var availW = pageW - margin * 2;
+    var availH = pageH - margin * 2;
+    var scale = Math.min(availW / imgW, availH / imgH);
+    var w = imgW * scale;
+    var h = imgH * scale;
+    return { x: (pageW - w) / 2, y: (pageH - h) / 2, width: w, height: h };
+  }
+
+  function planPage(imgW, imgH, mode) {
+    if (mode === "a4") {
+      var landscape = imgW > imgH;
+      var pw = landscape ? A4_H : A4_W;
+      var ph = landscape ? A4_W : A4_H;
+      var r = fitRect(imgW, imgH, pw, ph, A4_MARGIN);
+      return { pageW: pw, pageH: ph, x: r.x, y: r.y, width: r.width, height: r.height };
+    }
+    // 画像に合わせる： 1ピクセル = 1ポイントとして、画像そのままの大きさのページにする
+    return { pageW: imgW, pageH: imgH, x: 0, y: 0, width: imgW, height: imgH };
+  }
+
+  // images: [{ bytes, kind, width, height }] の順に、1画像1ページのPDFを作る
+  function buildPdfFromImages(images, mode, lib) {
+    if (!images || images.length === 0) {
+      return Promise.resolve({ ok: false, error: "画像が選ばれていません" });
+    }
+    return lib.PDFDocument.create().then(function (doc) {
+      var plans = [];
+      var chain = Promise.resolve();
+      images.forEach(function (img, i) {
+        chain = chain.then(function () {
+          var embed = img.kind === "png" ? doc.embedPng(img.bytes) : doc.embedJpg(img.bytes);
+          return Promise.resolve(embed).then(function (embedded) {
+            var plan = planPage(img.width, img.height, mode);
+            var page = doc.addPage([plan.pageW, plan.pageH]);
+            page.drawImage(embedded, { x: plan.x, y: plan.y, width: plan.width, height: plan.height });
+            plans.push(plan);
+          }).catch(function () {
+            throw { imgError: "画像を読み取れませんでした", index: i };
+          });
+        });
+      });
+      return chain.then(function () {
+        return doc.save().then(function (bytes) {
+          return { ok: true, bytes: bytes, pageCount: images.length, plans: plans };
+        });
+      });
+    }).catch(function (e) {
+      if (e && e.imgError) return { ok: false, error: e.imgError, index: e.index };
+      return { ok: false, error: "PDFの作成に失敗しました" };
+    });
+  }
+  // ===== 処理ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。ファイル名や内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/images-to-pdf/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+
+  var lib = window.PDFLib;
+  var items = []; // { name, size, bytes(Uint8Array), kind, width, height, thumbUrl, error }
+  var seq = 0;
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function download(bytes, filename) {
+    var blob = new Blob([bytes], { type: "application/pdf" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function showOk(msg) {
+    var box = el("okBox");
+    el("errBox").classList.add("hidden");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function showError(msg) {
+    var box = el("errBox");
+    el("okBox").classList.add("hidden");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function hideMsgs() {
+    el("errBox").classList.add("hidden");
+    el("okBox").classList.add("hidden");
+  }
+
+  function render() {
+    var list = el("fileList");
+    list.innerHTML = "";
+    items.forEach(function (item, idx) {
+      var card = document.createElement("div");
+      card.className = "file-card";
+      var head = document.createElement("div");
+      head.className = "file-head";
+      if (item.thumbUrl) {
+        var img = document.createElement("img");
+        img.src = item.thumbUrl;
+        img.alt = "";
+        head.appendChild(img);
+      }
+      var meta = document.createElement("div");
+      meta.className = "file-meta";
+      var name = document.createElement("div");
+      name.className = "file-name";
+      name.textContent = item.name;
+      var sub = document.createElement("div");
+      sub.className = "file-sub" + (item.error ? " bad" : "");
+      sub.textContent = item.error
+        ? item.error
+        : (item.width != null
+            ? (item.kind === "jpeg" ? "JPEG" : "PNG") + " ／ " + item.width + " × " + item.height + " px ／ " + formatSize(item.size)
+            : "読み込み中…");
+      meta.appendChild(name);
+      meta.appendChild(sub);
+      head.appendChild(meta);
+
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "icon-btn"; up.textContent = "↑"; up.title = "上へ";
+      up.disabled = idx === 0;
+      up.addEventListener("click", function () {
+        var t = items[idx - 1]; items[idx - 1] = items[idx]; items[idx] = t; render();
+      });
+      var down = document.createElement("button");
+      down.type = "button"; down.className = "icon-btn"; down.textContent = "↓"; down.title = "下へ";
+      down.disabled = idx === items.length - 1;
+      down.addEventListener("click", function () {
+        var t = items[idx + 1]; items[idx + 1] = items[idx]; items[idx] = t; render();
+      });
+      var rm = document.createElement("button");
+      rm.type = "button"; rm.className = "icon-btn"; rm.textContent = "✕"; rm.title = "外す";
+      rm.addEventListener("click", function () {
+        if (items[idx].thumbUrl) URL.revokeObjectURL(items[idx].thumbUrl);
+        items.splice(idx, 1); render();
+      });
+      head.appendChild(up); head.appendChild(down); head.appendChild(rm);
+      card.appendChild(head);
+      list.appendChild(card);
+    });
+    var okItems = items.filter(function (it) { return !it.error && it.width != null; });
+    el("buildBtn").disabled = okItems.length < 1;
+  }
+
+  function addFiles(fileList) {
+    hideMsgs();
+    Array.prototype.forEach.call(fileList, function (file) {
+      var item = { id: ++seq, name: file.name, size: file.size, bytes: null, kind: null, width: null, height: null, thumbUrl: null, error: null };
+      items.push(item);
+      item.thumbUrl = URL.createObjectURL(file);
+      render();
+      file.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        item.bytes = bytes;
+        var kind = imageKind(bytes);
+        if (!kind) { item.error = "JPEG・PNGではないため読み込めませんでした"; render(); return; }
+        var size = imageSize(bytes);
+        if (!size) { item.error = "画像の寸法を読み取れませんでした"; render(); return; }
+        item.kind = kind;
+        item.width = size.width;
+        item.height = size.height;
+        render();
+      }).catch(function () {
+        item.error = "読み込みに失敗しました";
+        render();
+      });
+    });
+  }
+
+  el("buildBtn").addEventListener("click", function () {
+    hideMsgs();
+    if (!lib) { showError("PDFライブラリの読み込みに失敗しました"); return; }
+    var targets = items.filter(function (it) { return !it.error && it.width != null; });
+    if (targets.length < 1) { showError("読み込めた画像がありません"); return; }
+    var mode = el("pageMode").value === "a4" ? "a4" : "fit";
+    var images = targets.map(function (it) {
+      return { bytes: it.bytes, kind: it.kind, width: it.width, height: it.height };
+    });
+    buildPdfFromImages(images, mode, lib).then(function (r) {
+      if (!r.ok) {
+        var who = (r.index != null && targets[r.index]) ? targets[r.index].name + "： " : "";
+        showError(who + r.error);
+        return;
+      }
+      markUsed();
+      download(r.bytes, "images.pdf");
+      showOk(targets.length + " 枚の画像を1つのPDFにまとめました（" + r.pageCount + " ページ）。");
+    });
+  });
+
+  var drop = el("drop");
+  var input = el("fileInput");
+  drop.addEventListener("click", function () { input.click(); });
+  input.addEventListener("change", function () {
+    if (input.files && input.files.length) addFiles(input.files);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) addFiles(files);
+  });
+
+  var pageUrl = "https://musing-lab.com/tools/images-to-pdf/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("複数の画像（JPEG・PNG）を1つのPDFにまとめるツール「画像→PDF変換」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+
+  render();
+})();
+</script>
+</body>
+</html>
