@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>画像の圧縮・リサイズ | Musing Lab</title>
+<meta name="description" content="写真（JPEG・PNG・WebP）を、ブラウザの中だけで圧縮・縮小するツール。ファイルはサーバーに送られません。長辺の上限・画質・出力形式が選べて、圧縮前後のサイズと削減率を表示します。">
+<meta property="og:title" content="画像の圧縮・リサイズ | Musing Lab">
+<meta property="og:description" content="画像を端末の中だけで圧縮・縮小するツール。サーバーに送らないので、仕事の画像にも。">
+<meta property="og:url" content="https://musing-lab.com/tools/image-compress/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/image-compress.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/image-compress.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 14px; padding: 28px 16px;
+    text-align: center; cursor: pointer; background: var(--bg);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .big { font-size: 16px; font-weight: 800; }
+  .drop .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.7; }
+  .hidden { display: none !important; }
+  .settings { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .setting label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .setting select {
+    width: 100%; font-size: 15px; font-family: inherit; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--card);
+  }
+  .setting input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .setting .val { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.7; }
+  .file-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .file-head { display: flex; gap: 12px; align-items: flex-start; }
+  .file-head img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; background: var(--bg); }
+  .file-meta { min-width: 0; flex: 1; }
+  .file-name { font-size: 14px; font-weight: 700; word-break: break-all; }
+  .file-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.7; }
+  .result-line { font-size: 13px; margin-top: 10px; line-height: 1.8; }
+  .result-line .pct { font-weight: 800; color: var(--good); }
+  .result-line .pct.up { color: var(--bad); }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 10px; line-height: 1.7; }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/">← トップへ</a>
+</header>
+<main>
+  <h1>画像の圧縮・リサイズ</h1>
+  <p class="subtitle">写真（JPEG・PNG・WebP）を小さくします。長辺の上限・画質・出力形式が選べます。<br>処理はすべてこの端末の中だけ。ファイルがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="drop" id="drop">
+        <div class="big">画像をここにドロップ</div>
+        <div class="small">またはクリックして選択（複数可）<br>対応形式： JPEG / PNG / WebP</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple class="hidden">
+
+      <div class="settings">
+        <div class="setting">
+          <label for="maxSize">長辺の最大サイズ</label>
+          <select id="maxSize">
+            <option value="0">元のサイズのまま（圧縮だけ）</option>
+            <option value="1920" selected>1920px（Web・資料向け）</option>
+            <option value="1280">1280px</option>
+            <option value="800">800px（サムネイル・SNS向け）</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label for="format">出力形式</label>
+          <select id="format">
+            <option value="keep" selected>元の形式のまま</option>
+            <option value="jpeg">JPEG（写真向き・小さい）</option>
+            <option value="png">PNG（劣化なし・大きめ）</option>
+            <option value="webp">WebP（高圧縮）</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label for="quality">画質（JPEG / WebP のとき）</label>
+          <input type="range" id="quality" min="10" max="100" step="5" value="80">
+          <div class="val"><span id="qualityVal">80</span>（高いほど画質が良く、ファイルは大きくなります。PNGでは画質の指定は効きません）</div>
+        </div>
+      </div>
+
+      <div id="fileList"></div>
+      <div class="btn-row hidden" id="allRow">
+        <button class="btn" id="downloadAll" type="button">すべてダウンロード</button>
+      </div>
+      <p class="err hidden" id="errBox"></p>
+      <div class="btn-row">
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+      <p class="note">このツールは、画像を一度デコードして書き直す（再エンコードする）方式です。そのため、画質は元の画像と完全には同じにはなりません（特にJPEGは、圧縮を繰り返すたびに少しずつ劣化します）。また、再エンコードの過程で、位置情報・撮影日時などのメタデータは取り除かれます。消したい方にはそのまま利点になりますが、メタデータを残したい方には向きません。メタデータだけを画質を変えずに消したい場合は「<a href="/tools/photo-metadata/">写真の位置情報を消す</a>」もあります。JPEGで出力する場合、透明な部分は白で塗りつぶされます。</p>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：画像は端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">あなたの画像</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">JPEG / PNG / WebP</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">ダウンロード</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">小さくなった画像</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">画像のデータは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： 画像の読み込み・圧縮・保存は、すべてお使いのブラウザの中で行います。ファイルをアップロードする仕組み自体がありません。</li>
+        <li><b>通信は2種類だけ</b>： 画像の処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、画像のデータやファイル名は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま画像を処理すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、画像のデータが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても処理できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページ自身は、外部のプログラムやフォント、広告を読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事の画像を外部の変換サイトに上げるのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>設定の目安</h2>
+      <ul>
+        <li><b>Webサイトや資料に載せる写真</b>： 長辺1920px・JPEG・画質80前後。見た目はほぼそのままで、サイズは大きく減ることが多い組み合わせです</li>
+        <li><b>SNSやチャットに貼る画像</b>： 長辺1280px以下・JPEGまたはWebP。表示サイズに対して十分な解像度が残ります</li>
+        <li><b>線画・文字の入った画像</b>： PNG。文字の縁がにじみにくく、劣化しません（ファイルサイズは大きめになります）</li>
+        <li><b>とにかく小さくしたいとき</b>： WebP・画質70前後。JPEGより小さくなりやすい形式です</li>
+      </ul>
+      <p>圧縮後のサイズと削減率は、画像ごとに結果に表示されます。設定を変えると、その場で圧縮し直します。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 圧縮計算ロジック（テスト対象） =====
+  // サイズ計算・形式決定・削減率など、DOMにもネットワークにも触れない純粋関数群。
+  // 入力はバイト列（Uint8Array）または数値のみ。
+
+  var FORMAT_INFO = {
+    jpeg: { mime: "image/jpeg", ext: "jpg", label: "JPEG" },
+    png:  { mime: "image/png",  ext: "png", label: "PNG" },
+    webp: { mime: "image/webp", ext: "webp", label: "WebP" }
+  };
+
+  function bytesEqualAt(b, off, arr) {
+    if (off + arr.length > b.length) return false;
+    for (var i = 0; i < arr.length; i++) if (b[off + i] !== arr[i]) return false;
+    return true;
+  }
+  function asciiAt(b, off, len) {
+    var s = "";
+    for (var i = 0; i < len && off + i < b.length; i++) {
+      var c = b[off + i];
+      if (c === 0) break;
+      s += String.fromCharCode(c);
+    }
+    return s;
+  }
+
+  // 先頭バイトから形式を見分ける（jpeg / png / webp / null）
+  function detectFormat(b) {
+    if (!b || b.length < 2) return null;
+    if (b[0] === 0xFF && b[1] === 0xD8) return "jpeg";
+    if (b.length >= 8 && bytesEqualAt(b, 0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "png";
+    if (b.length >= 12 && asciiAt(b, 0, 4) === "RIFF" && asciiAt(b, 8, 4) === "WEBP") return "webp";
+    return null;
+  }
+
+  // MIMEタイプから形式キーへ
+  function formatFromMime(mime) {
+    if (mime === "image/jpeg") return "jpeg";
+    if (mime === "image/png") return "png";
+    if (mime === "image/webp") return "webp";
+    return null;
+  }
+
+  // 出力形式の決定。choice: "keep" | "jpeg" | "png" | "webp"
+  // "keep" は入力形式を維持（判定できない入力は jpeg に倒す）。
+  function resolveFormat(inputFormat, choice) {
+    if (choice === "jpeg" || choice === "png" || choice === "webp") return choice;
+    if (inputFormat === "jpeg" || inputFormat === "png" || inputFormat === "webp") return inputFormat;
+    return "jpeg";
+  }
+
+  // 出力サイズの計算。maxLong が 0 以下なら縮小しない。
+  // 縮小する場合も拡大はしない（scale は最大で 1）。
+  function planSize(srcW, srcH, maxLong) {
+    srcW = Math.max(1, Math.floor(srcW) || 1);
+    srcH = Math.max(1, Math.floor(srcH) || 1);
+    var longSide = Math.max(srcW, srcH);
+    var scale = 1;
+    if (maxLong && maxLong > 0 && longSide > maxLong) scale = maxLong / longSide;
+    return {
+      width: Math.max(1, Math.round(srcW * scale)),
+      height: Math.max(1, Math.round(srcH * scale)),
+      scaled: scale < 1
+    };
+  }
+
+  // 画質スライダー（0〜100想定）を Canvas 用の 0.05〜1.0 に直す
+  function qualityValue(slider) {
+    var v = Number(slider);
+    if (!isFinite(v)) v = 80;
+    v = Math.min(100, Math.max(5, v));
+    return v / 100;
+  }
+
+  // 削減率（%）。小さくなれば正、大きくなれば負。元のサイズが 0 なら 0。
+  function reductionPct(before, after) {
+    if (!before || before <= 0) return 0;
+    return (1 - after / before) * 100;
+  }
+  function reductionText(before, after) {
+    var pct = reductionPct(before, after);
+    var rounded = Math.round(pct * 10) / 10;
+    if (rounded > 0) return rounded.toFixed(1) + "% 小さくなりました";
+    if (rounded < 0) return Math.abs(rounded).toFixed(1) + "% 大きくなりました";
+    return "サイズは変わりませんでした";
+  }
+
+  function fmtSize(n) {
+    if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + " MB";
+    if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
+    return n + " B";
+  }
+
+  // 出力ファイル名： 拡張子を出力形式に合わせて付け替える
+  function outputName(name, formatKey) {
+    var info = FORMAT_INFO[formatKey] || FORMAT_INFO.jpeg;
+    var base = String(name || "image");
+    var dot = base.lastIndexOf(".");
+    if (dot > 0) base = base.slice(0, dot);
+    return base + "-compressed." + info.ext;
+  }
+  // ===== 圧縮計算ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/image-compress/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+
+  var entries = []; // {file, inputFormat, thumbUrl, cardEl, resultEl, dlBtn, outBlob, outName}
+  var processSeq = 0;
+
+  function currentSettings() {
+    return {
+      maxLong: parseInt(el("maxSize").value, 10) || 0,
+      choice: el("format").value,
+      quality: qualityValue(el("quality").value)
+    };
+  }
+
+  function showError(msg) {
+    var box = el("errBox");
+    if (msg) { box.textContent = msg; box.classList.remove("hidden"); }
+    else { box.textContent = ""; box.classList.add("hidden"); }
+  }
+
+  function buildCard(entry) {
+    var card = document.createElement("div");
+    card.className = "file-card";
+
+    var head = document.createElement("div");
+    head.className = "file-head";
+    var img = document.createElement("img");
+    img.alt = "";
+    img.src = entry.thumbUrl;
+    var meta = document.createElement("div");
+    meta.className = "file-meta";
+    var name = document.createElement("div");
+    name.className = "file-name";
+    name.textContent = entry.file.name;
+    var sub = document.createElement("div");
+    sub.className = "file-sub";
+    var fmtLabel = entry.inputFormat ? FORMAT_INFO[entry.inputFormat].label : "形式不明";
+    sub.textContent = fmtLabel + " ／ " + fmtSize(entry.file.size);
+    entry.subEl = sub;
+    meta.appendChild(name);
+    meta.appendChild(sub);
+    head.appendChild(img);
+    head.appendChild(meta);
+    card.appendChild(head);
+
+    var result = document.createElement("div");
+    result.className = "result-line";
+    result.textContent = "処理中…";
+    card.appendChild(result);
+    entry.resultEl = result;
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "ダウンロード";
+    btn.disabled = true;
+    btn.addEventListener("click", function () { download(entry); });
+    card.appendChild(btn);
+    entry.dlBtn = btn;
+
+    return card;
+  }
+
+  function loadBitmap(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () {
+        return createImageBitmap(file);
+      });
+    }
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("読み込めませんでした")); };
+      img.src = url;
+    });
+  }
+
+  function processEntry(entry, settings, seq) {
+    entry.resultEl.textContent = "処理中…";
+    entry.dlBtn.disabled = true;
+    entry.outBlob = null;
+    return loadBitmap(entry.file).then(function (bitmap) {
+      if (seq !== processSeq) return;
+      var srcW = bitmap.width, srcH = bitmap.height;
+      var plan = planSize(srcW, srcH, settings.maxLong);
+      var outFormat = resolveFormat(entry.inputFormat, settings.choice);
+      var info = FORMAT_INFO[outFormat];
+      var canvas = document.createElement("canvas");
+      canvas.width = plan.width;
+      canvas.height = plan.height;
+      var ctx = canvas.getContext("2d");
+      if (outFormat === "jpeg") {
+        // JPEGは透明を扱えないので、白で下地を塗る
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, plan.width, plan.height);
+      }
+      ctx.drawImage(bitmap, 0, 0, plan.width, plan.height);
+      if (bitmap.close) bitmap.close();
+      return new Promise(function (resolve) {
+        canvas.toBlob(function (blob) { resolve({ blob: blob, plan: plan, outFormat: outFormat, info: info, srcW: srcW, srcH: srcH }); }, info.mime, settings.quality);
+      });
+    }).then(function (res) {
+      if (seq !== processSeq) return;
+      if (!res || !res.blob) {
+        entry.resultEl.textContent = "変換できませんでした（このブラウザでは " + (res ? res.info.label : "") + " への変換に対応していない可能性があります）。";
+        return;
+      }
+      entry.outBlob = res.blob;
+      entry.outName = outputName(entry.file.name, res.outFormat);
+      entry.subEl.textContent = (entry.inputFormat ? FORMAT_INFO[entry.inputFormat].label : "形式不明") +
+        " ／ " + fmtSize(entry.file.size) + " ／ " + res.srcW + "×" + res.srcH + "px";
+      var pct = reductionPct(entry.file.size, res.blob.size);
+      var pctRounded = Math.round(pct * 10) / 10;
+      entry.resultEl.innerHTML = "";
+      var before = document.createElement("span");
+      before.textContent = fmtSize(entry.file.size) + " → " + fmtSize(res.blob.size) +
+        "（" + res.info.label + " ／ " + res.plan.width + "×" + res.plan.height + "px）";
+      var br = document.createElement("br");
+      var pctSpan = document.createElement("span");
+      pctSpan.className = "pct" + (pctRounded < 0 ? " up" : "");
+      pctSpan.textContent = reductionText(entry.file.size, res.blob.size);
+      entry.resultEl.appendChild(before);
+      entry.resultEl.appendChild(br);
+      entry.resultEl.appendChild(pctSpan);
+      entry.dlBtn.disabled = false;
+      updateAllRow();
+    }).catch(function () {
+      if (seq !== processSeq) return;
+      entry.resultEl.textContent = "読み込めませんでした（対応形式は JPEG / PNG / WebP です）。";
+    });
+  }
+
+  function processAll() {
+    var settings = currentSettings();
+    var seq = ++processSeq;
+    entries.forEach(function (entry) { processEntry(entry, settings, seq); });
+  }
+
+  function updateAllRow() {
+    var ready = entries.some(function (e) { return !!e.outBlob; });
+    el("allRow").classList.toggle("hidden", !ready);
+  }
+
+  function download(entry) {
+    if (!entry.outBlob) return;
+    var url = URL.createObjectURL(entry.outBlob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = entry.outName || "image-compressed.jpg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    if (!usedCounted) { usedCounted = true; count("use"); }
+  }
+
+  function handleFiles(fileList) {
+    showError("");
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var added = 0;
+    files.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var bytes = new Uint8Array(reader.result);
+        var fmt = detectFormat(bytes);
+        if (!fmt) {
+          showError(file.name + "： 対応していない形式です（JPEG / PNG / WebP のみ対応）");
+          return;
+        }
+        var entry = {
+          file: file, inputFormat: fmt,
+          thumbUrl: URL.createObjectURL(file),
+          outBlob: null, outName: null
+        };
+        entries.push(entry);
+        var card = buildCard(entry);
+        entry.cardEl = card;
+        el("fileList").appendChild(card);
+        added++;
+        processAll();
+      };
+      reader.onerror = function () { showError(file.name + "： 読み込めませんでした"); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  var drop = el("drop");
+  var input = el("fileInput");
+  drop.addEventListener("click", function () { input.click(); });
+  input.addEventListener("change", function () {
+    handleFiles(input.files);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    if (e.dataTransfer) handleFiles(e.dataTransfer.files);
+  });
+  el("downloadAll").addEventListener("click", function () {
+    entries.forEach(function (entry, i) {
+      if (!entry.outBlob) return;
+      setTimeout(function () { download(entry); }, i * 350);
+    });
+  });
+  ["maxSize", "format"].forEach(function (id) {
+    el(id).addEventListener("change", processAll);
+  });
+  el("quality").addEventListener("input", function () {
+    el("qualityVal").textContent = el("quality").value;
+  });
+  el("quality").addEventListener("change", processAll);
+
+  var pageUrl = "https://musing-lab.com/tools/image-compress/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("画像を、サーバーに送らずブラウザの中だけで圧縮・リサイズするツール「画像の圧縮・リサイズ」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+})();
+</script>
+</body>
+</html>
