@@ -1,0 +1,12 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/photo-metadata/
+# 取得・照合日: 2026-12-08
+#
+# ソース本体（このフォルダの index.html とバイト単位で一致します）
+9757ede7191d41f58e0a810ffff6f0a8a7c2ef2191d06371040ec70f743fb03f  index.html
+#
+# 補足: 実際の配信レスポンスには、Cloudflare Web Analytics のビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# </body> の直前に自動で挿入されます。ビーコンを含む応答全体のSHA-256は
+# 下記のとおりで、ビーコンの行を取り除くと上記のソース本体と一致します。
+d27ce12166e75adc658cd0cb62ceaee2d917356febdf451cf7b9d3b95c2738d6  index.html（配信レスポンス全体、ビーコン含む）
