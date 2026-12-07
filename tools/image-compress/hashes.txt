@@ -1,0 +1,13 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/image-compress/
+# 取得・照合日: 2026-12-08
+#
+# ソース本体（このフォルダの index.html とバイト単位で一致します）
+3fed501df2193a1373290e5d84df3521abc64facc602d2bf60c260ee88728c1f  index.html
+#
+# 補足: ブラウザ向けの配信レスポンスには、Cloudflare Web Analytics のビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# </body> の直前に自動で挿入される場合があります。その場合、応答全体の
+# ハッシュは上記と変わりますが、ビーコンの行を取り除くと上記のソース本体と
+# 一致します（2026-12-08 の取得では、ビーコンなしの応答がソース本体と
+# バイト単位で一致することを確認しました）。
