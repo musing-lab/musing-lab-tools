@@ -23,6 +23,10 @@
 | --- | --- | --- |
 | [tools/photo-metadata/](tools/photo-metadata/) | [写真の位置情報を消す](https://musing-lab.com/tools/photo-metadata/) | 公開済み |
 | [tools/image-compress/](tools/image-compress/) | [画像の圧縮・リサイズ](https://musing-lab.com/tools/image-compress/) | 公開済み |
+| [tools/json-format/](tools/json-format/) | [JSON整形・検証](https://musing-lab.com/tools/json-format/) | 公開済み |
+| [tools/base64/](tools/base64/) | [Base64変換](https://musing-lab.com/tools/base64/) | 公開済み |
+| [tools/url-encode/](tools/url-encode/) | [URLエンコード／デコード](https://musing-lab.com/tools/url-encode/) | 公開済み |
+| [tools/yaml-format/](tools/yaml-format/) | [YAML整形・JSON変換](https://musing-lab.com/tools/yaml-format/) | 公開済み |
 
 ## ライセンス
 
