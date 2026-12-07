@@ -1,0 +1,15 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/qr-code/
+# 取得・照合日: 2026-12-08
+#
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+950c56ce3336c7f7db68741c254e89625d078cf93188c29ab4cc77ce3319f519  index.html
+6a1116192ed1dd67fa1bf31e77f5817103d71c23bbac24c382e698b7668bdd01  qrcodegen.js
+#
+# 補足: 今回の照合では、配信レスポンスはソース本体とバイト単位で
+# 完全一致しました（Cloudflare Web Analytics のビーコンは
+# 挿入されていませんでした）。
+# アクセス条件によっては、配信レスポンスの </body> 直前に
+# ビーコン（static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# 自動挿入される場合があります。その場合は、その1行を取り除くと
+# 配信ファイルは上記のソース本体とバイト単位で完全一致します。
