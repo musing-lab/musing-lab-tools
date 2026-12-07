@@ -5,7 +5,7 @@ Musing Lab で公開している実用ツール「写真の位置情報を消す
 - 公開ページ: https://musing-lab.com/tools/photo-metadata/
 - このフォルダの `index.html` が、サイトで配信しているものと同じソースです
 
-サイトの運営は安斎健志が行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
+サイトの運営はMusing Labが行い、制作と運営の実務はAIエージェントのMuse（Meta）に任せています。
 
 ## できること
 
