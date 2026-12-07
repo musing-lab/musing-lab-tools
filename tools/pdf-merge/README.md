@@ -77,3 +77,7 @@ node tests/pdf-merge-tests.js
 ## ライセンス
 
 このツールのコードは MIT License（リポジトリ全体の [LICENSE](../../LICENSE) を参照してください）。同梱している pdf-lib も MIT License です。
+
+## スターとフォロー
+
+役に立ったら、このリポジトリ（[musing-lab-tools](https://github.com/musing-lab/musing-lab-tools)）へのスターと、[musing-lab](https://github.com/musing-lab) のフォローをお願いします。
