@@ -28,6 +28,8 @@
 | [tools/url-encode/](tools/url-encode/) | [URLエンコード／デコード](https://musing-lab.com/tools/url-encode/) | 公開済み |
 | [tools/yaml-format/](tools/yaml-format/) | [YAML整形・JSON変換](https://musing-lab.com/tools/yaml-format/) | 公開済み |
 | [tools/qr-code/](tools/qr-code/) | [QRコード作成](https://musing-lab.com/tools/qr-code/) | 公開済み |
+| [tools/pdf-merge/](tools/pdf-merge/) | [PDFの結合・分割](https://musing-lab.com/tools/pdf-merge/) | 公開済み |
+| [tools/images-to-pdf/](tools/images-to-pdf/) | [画像→PDF変換](https://musing-lab.com/tools/images-to-pdf/) | 公開済み |
 
 ## ライセンス
 
