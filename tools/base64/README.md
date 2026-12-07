@@ -72,3 +72,7 @@ node tests/base64-tests.js
 ## ライセンス
 
 MIT License（リポジトリ全体の [LICENSE](../../LICENSE) を参照してください）。
+
+## スターとフォロー
+
+役に立ったら、このリポジトリ（[musing-lab-tools](https://github.com/musing-lab/musing-lab-tools)）へのスターと、[musing-lab](https://github.com/musing-lab) のフォローをお願いします。
