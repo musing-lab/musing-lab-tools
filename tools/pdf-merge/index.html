@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDFの結合・分割 | Musing Lab</title>
+<meta name="description" content="複数のPDFを1つに結合したり、ページ範囲を指定して取り出したりするツール。処理はブラウザの中だけで、ファイルはサーバーに送られません。PDFライブラリ（pdf-lib）はサイト内に同梱しています。">
+<meta property="og:title" content="PDFの結合・分割 | Musing Lab">
+<meta property="og:description" content="PDFの結合とページの取り出しを、端末の中だけで。ファイルはサーバーに送られません。">
+<meta property="og:url" content="https://musing-lab.com/tools/pdf-merge/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/pdf-merge.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/pdf-merge.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 14px; padding: 28px 16px;
+    text-align: center; cursor: pointer; background: var(--bg);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .big { font-size: 16px; font-weight: 800; }
+  .drop .small { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.7; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn.small { font-size: 13px; padding: 8px 16px; margin-top: 0; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .err {
+    background: #fdf0ef; border: 1px solid #f0c6c3; color: #8f2f2b;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .ok-msg {
+    background: #edf7f1; border: 1px solid #bfe3cf; color: #1d6b45;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.7; margin-top: 12px;
+  }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  .file-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .file-head { display: flex; gap: 10px; align-items: flex-start; }
+  .file-meta { min-width: 0; flex: 1; }
+  .file-name { font-size: 14px; font-weight: 700; word-break: break-all; }
+  .file-sub { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.7; }
+  .file-sub.bad { color: var(--bad); }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; font-size: 13px; padding: 4px 10px; cursor: pointer; flex: none;
+    font-family: inherit;
+  }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  .split-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .split-row label { font-size: 13px; color: var(--muted); }
+  .split-row input[type="text"] {
+    font-family: inherit; font-size: 14px; padding: 7px 10px; width: 150px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+  }
+  .split-row input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/">← トップへ</a>
+</header>
+<main>
+  <h1>PDFの結合・分割</h1>
+  <p class="subtitle">複数のPDFを1つに結合したり、ページ範囲を指定して別のPDFとして取り出したりできます。<br>処理はすべてこの端末の中だけ。ファイルがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="drop" id="drop">
+        <div class="big">PDFをここにドロップ</div>
+        <div class="small">またはクリックして選択（複数可）<br>対応形式： PDF</div>
+      </div>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple class="hidden">
+
+      <div id="fileList"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="mergeBtn" type="button" disabled>全部を結合してダウンロード</button>
+      </div>
+      <p class="ok-msg hidden" id="okBox"></p>
+      <p class="err hidden" id="errBox"></p>
+      <div class="btn-row">
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+      <p class="note">結合は、ファイルの一覧の上から順に行われます（↑↓で並べ替えできます）。分割は、各ファイルの「取り出すページ」に範囲（例：1-3,5）を書いて「取り出す」を押すか、「1ページずつ」で全ページを個別のPDFにできます。パスワードで暗号化されたPDFは扱えません。しおり（ブックマーク）や注釈などの付属情報は、結合・取り出しの結果には引き継がれないことがあります。</p>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：PDFファイルは端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">あなたのPDF</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">結合・分割の材料</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">ダウンロード</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">新しいPDF</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">ファイルのデータは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： PDFの読み込み・結合・取り出し・保存は、すべてお使いのブラウザの中で行います。ファイルをアップロードする仕組み自体がありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、ファイルのデータやファイル名は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま処理すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、ファイルのデータが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても処理できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページが読み込むプログラムは、PDFの読み書きに使う「pdf-lib」（バージョン1.17.1、MITライセンス）だけです。外部のサーバーからは読み込まず、このサイトの中に置いたものを読み込みます。広告や外部フォントは読み込んでいません。処理のコードは、このページのソースを表示すれば読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事のPDFを外部の変換サイトに上げるのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること</h2>
+      <ul>
+        <li><b>結合</b>： 複数のPDFを、一覧の順番どおりに1つのPDFにまとめます。各ページの大きさは元のまま保たれます</li>
+        <li><b>分割（範囲の取り出し）</b>： ページ範囲（例：1-3,5）を指定して、そのページだけのPDFを作ります</li>
+        <li><b>分割（1ページずつ）</b>： 全ページを、1ページずつのPDFファイルに分けます</li>
+      </ul>
+      <p>PDFの読み書きには、実績のあるライブラリ「pdf-lib」（バージョン1.17.1、MITライセンス）を使っています。パスワードで暗号化されたPDFは扱えません。フォームの入力内容など、一部の付属情報は結果に引き継がれないことがあります。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script src="pdf-lib.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 処理ロジック（テスト対象） =====
+  // PDFの結合・ページ取り出しを行う関数群。DOMにもネットワークにも触れない。
+  // PDFの読み書きは pdf-lib（lib として渡される）を使う。
+
+  function normalizeRangeText(spec) {
+    return String(spec == null ? "" : spec)
+      .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[−ー－―]/g, "-")
+      .replace(/，/g, ",")
+      .replace(/\s+/g, "");
+  }
+
+  // ページ範囲の指定（例 "1-3,5"）を、0始まりのページ番号の配列に直す。
+  // 空文字なら全ページ。問題があれば { ok:false, error } を返す。
+  function parsePageRange(spec, totalPages) {
+    var text = normalizeRangeText(spec);
+    var i, n;
+    if (text === "") {
+      var all = [];
+      for (i = 0; i < totalPages; i++) all.push(i);
+      return { ok: true, pages: all };
+    }
+    if (!/^[0-9,\-]+$/.test(text)) {
+      return { ok: false, error: "ページ指定の形式が読み取れませんでした（例： 1-3,5）" };
+    }
+    var pages = [];
+    var parts = text.split(",");
+    for (var p = 0; p < parts.length; p++) {
+      var part = parts[p];
+      if (part === "") return { ok: false, error: "ページ指定に空の部分があります" };
+      var m = part.match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return { ok: false, error: "ページ指定の形式が読み取れませんでした（例： 1-3,5）" };
+      var start = parseInt(m[1], 10);
+      var end = m[2] === undefined ? start : parseInt(m[2], 10);
+      if (start < 1 || end < 1 || start > totalPages || end > totalPages) {
+        return { ok: false, error: "ページ番号が範囲外です（このPDFは" + totalPages + "ページです）" };
+      }
+      if (end < start) return { ok: false, error: "ページ範囲の終わりが始まりより前になっています" };
+      for (n = start; n <= end; n++) pages.push(n - 1);
+    }
+    if (pages.length === 0) return { ok: false, error: "ページが選ばれていません" };
+    return { ok: true, pages: pages };
+  }
+
+  function pdfLoadErrorMessage(e) {
+    var msg = e && e.message ? String(e.message) : "";
+    if (/encrypt/i.test(msg)) return "このPDFは暗号化（パスワード保護）されているため扱えません";
+    return "PDFとして読み取れませんでした";
+  }
+
+  function loadPdfDoc(bytes, lib) {
+    return lib.PDFDocument.load(bytes).then(function (doc) {
+      return { ok: true, doc: doc, pageCount: doc.getPageCount() };
+    }, function (e) {
+      return { ok: false, error: pdfLoadErrorMessage(e) };
+    });
+  }
+
+  function inspectPdf(bytes, lib) {
+    return loadPdfDoc(bytes, lib).then(function (r) {
+      if (!r.ok) return r;
+      return { ok: true, pageCount: r.pageCount };
+    });
+  }
+
+  // buffers の順に全ページを連結したPDFを作る
+  function mergePdfList(buffers, lib) {
+    if (!buffers || buffers.length === 0) {
+      return Promise.resolve({ ok: false, error: "PDFが選ばれていません" });
+    }
+    return lib.PDFDocument.create().then(function (out) {
+      var total = 0;
+      var chain = Promise.resolve();
+      buffers.forEach(function (buf, i) {
+        chain = chain.then(function () {
+          return loadPdfDoc(buf, lib).then(function (r) {
+            if (!r.ok) throw { pdfError: r.error, index: i };
+            var idx = [];
+            for (var p = 0; p < r.pageCount; p++) idx.push(p);
+            return out.copyPages(r.doc, idx).then(function (copied) {
+              copied.forEach(function (page) { out.addPage(page); });
+              total += r.pageCount;
+            });
+          });
+        });
+      });
+      return chain.then(function () {
+        return out.save().then(function (bytes) {
+          return { ok: true, bytes: bytes, pageCount: total };
+        });
+      });
+    }).catch(function (e) {
+      if (e && e.pdfError) return { ok: false, error: e.pdfError, index: e.index };
+      return { ok: false, error: "結合に失敗しました" };
+    });
+  }
+
+  // pages（0始まりの配列）のページだけを取り出したPDFを作る
+  function extractPdfPages(buffer, pages, lib) {
+    return loadPdfDoc(buffer, lib).then(function (r) {
+      if (!r.ok) return r;
+      return lib.PDFDocument.create().then(function (out) {
+        return out.copyPages(r.doc, pages).then(function (copied) {
+          copied.forEach(function (page) { out.addPage(page); });
+          return out.save().then(function (bytes) {
+            return { ok: true, bytes: bytes, pageCount: pages.length };
+          });
+        });
+      });
+    }).catch(function () {
+      return { ok: false, error: "取り出しに失敗しました" };
+    });
+  }
+  // ===== 処理ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。ファイル名や内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/pdf-merge/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+
+  var lib = window.PDFLib;
+  var items = []; // { name, size, buffer, pageCount, error }
+  var seq = 0;
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+  function baseName(name) { return name.replace(/\.pdf$/i, ""); }
+
+  function download(bytes, filename) {
+    var blob = new Blob([bytes], { type: "application/pdf" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function showOk(msg) {
+    var box = el("okBox");
+    el("errBox").classList.add("hidden");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function showError(msg) {
+    var box = el("errBox");
+    el("okBox").classList.add("hidden");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function hideMsgs() {
+    el("errBox").classList.add("hidden");
+    el("okBox").classList.add("hidden");
+  }
+
+  function render() {
+    var list = el("fileList");
+    list.innerHTML = "";
+    items.forEach(function (item, idx) {
+      var card = document.createElement("div");
+      card.className = "file-card";
+
+      var head = document.createElement("div");
+      head.className = "file-head";
+      var meta = document.createElement("div");
+      meta.className = "file-meta";
+      var name = document.createElement("div");
+      name.className = "file-name";
+      name.textContent = item.name;
+      var sub = document.createElement("div");
+      sub.className = "file-sub" + (item.error ? " bad" : "");
+      sub.textContent = item.error
+        ? item.error
+        : (item.pageCount != null ? item.pageCount + "ページ ／ " + formatSize(item.size) : "読み込み中…");
+      meta.appendChild(name);
+      meta.appendChild(sub);
+      head.appendChild(meta);
+
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "icon-btn"; up.textContent = "↑"; up.title = "上へ";
+      up.disabled = idx === 0;
+      up.addEventListener("click", function () {
+        var t = items[idx - 1]; items[idx - 1] = items[idx]; items[idx] = t; render();
+      });
+      var down = document.createElement("button");
+      down.type = "button"; down.className = "icon-btn"; down.textContent = "↓"; down.title = "下へ";
+      down.disabled = idx === items.length - 1;
+      down.addEventListener("click", function () {
+        var t = items[idx + 1]; items[idx + 1] = items[idx]; items[idx] = t; render();
+      });
+      var rm = document.createElement("button");
+      rm.type = "button"; rm.className = "icon-btn"; rm.textContent = "✕"; rm.title = "外す";
+      rm.addEventListener("click", function () { items.splice(idx, 1); render(); });
+      head.appendChild(up); head.appendChild(down); head.appendChild(rm);
+      card.appendChild(head);
+
+      if (!item.error && item.pageCount != null) {
+        var row = document.createElement("div");
+        row.className = "split-row";
+        var label = document.createElement("label");
+        label.textContent = "取り出すページ";
+        var range = document.createElement("input");
+        range.type = "text";
+        range.placeholder = "例： 1-3,5（空なら全ページ）";
+        var exBtn = document.createElement("button");
+        exBtn.type = "button"; exBtn.className = "btn sub small"; exBtn.textContent = "取り出す";
+        exBtn.addEventListener("click", function () {
+          hideMsgs();
+          var parsed = parsePageRange(range.value, item.pageCount);
+          if (!parsed.ok) { showError(item.name + "： " + parsed.error); return; }
+          extractPdfPages(item.buffer, parsed.pages, lib).then(function (r) {
+            if (!r.ok) { showError(item.name + "： " + r.error); return; }
+            markUsed();
+            download(r.bytes, baseName(item.name) + "-pages.pdf");
+            showOk(item.name + " から " + r.pageCount + " ページを取り出しました。");
+          });
+        });
+        var eachBtn = document.createElement("button");
+        eachBtn.type = "button"; eachBtn.className = "btn sub small"; eachBtn.textContent = "1ページずつに分ける";
+        eachBtn.addEventListener("click", function () {
+          hideMsgs();
+          var pages = [];
+          for (var i = 0; i < item.pageCount; i++) pages.push([i]);
+          var chain = Promise.resolve();
+          pages.forEach(function (pg, i) {
+            chain = chain.then(function () {
+              return extractPdfPages(item.buffer, pg, lib).then(function (r) {
+                if (r.ok) {
+                  download(r.bytes, baseName(item.name) + "-p" + (pg[0] + 1) + ".pdf");
+                }
+                return new Promise(function (res) { setTimeout(res, 350); });
+              });
+            });
+          });
+          chain.then(function () {
+            markUsed();
+            showOk(item.name + " を " + item.pageCount + " 個のPDFに分けました（ブラウザによっては、複数ダウンロードの許可が必要です）。");
+          });
+        });
+        row.appendChild(label); row.appendChild(range); row.appendChild(exBtn); row.appendChild(eachBtn);
+        card.appendChild(row);
+      }
+      list.appendChild(card);
+    });
+    var okItems = items.filter(function (it) { return !it.error && it.pageCount != null; });
+    el("mergeBtn").disabled = okItems.length < 2;
+  }
+
+  function addFiles(fileList) {
+    hideMsgs();
+    if (!lib) { showError("PDFライブラリの読み込みに失敗しました"); return; }
+    Array.prototype.forEach.call(fileList, function (file) {
+      var item = { id: ++seq, name: file.name, size: file.size, buffer: null, pageCount: null, error: null };
+      if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+        item.error = "PDFではないため読み込めませんでした";
+        items.push(item); render(); return;
+      }
+      items.push(item);
+      render();
+      file.arrayBuffer().then(function (buf) {
+        item.buffer = buf;
+        return inspectPdf(buf, lib);
+      }).then(function (r) {
+        if (r.ok) { item.pageCount = r.pageCount; }
+        else { item.error = r.error; }
+        render();
+      }).catch(function () {
+        item.error = "読み込みに失敗しました";
+        render();
+      });
+    });
+  }
+
+  el("mergeBtn").addEventListener("click", function () {
+    hideMsgs();
+    var targets = items.filter(function (it) { return !it.error && it.pageCount != null; });
+    if (targets.length < 2) { showError("結合には、読み込めたPDFが2つ以上必要です"); return; }
+    var buffers = targets.map(function (it) { return it.buffer; });
+    mergePdfList(buffers, lib).then(function (r) {
+      if (!r.ok) {
+        var who = (r.index != null && targets[r.index]) ? targets[r.index].name + "： " : "";
+        showError(who + r.error);
+        return;
+      }
+      markUsed();
+      download(r.bytes, "merged.pdf");
+      showOk(targets.length + " 個のPDFを結合しました（合計 " + r.pageCount + " ページ）。");
+    });
+  });
+
+  var drop = el("drop");
+  var input = el("fileInput");
+  drop.addEventListener("click", function () { input.click(); });
+  input.addEventListener("change", function () {
+    if (input.files && input.files.length) addFiles(input.files);
+    input.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) addFiles(files);
+  });
+
+  var pageUrl = "https://musing-lab.com/tools/pdf-merge/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("PDFの結合とページの取り出しがブラウザの中だけでできるツール「PDFの結合・分割」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+
+  render();
+})();
+</script>
+</body>
+</html>
