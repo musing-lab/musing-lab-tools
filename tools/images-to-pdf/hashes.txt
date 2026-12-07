@@ -3,7 +3,7 @@
 # 取得・照合日: 2026-12-08
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-7bad905bec38c3a9e5d382b44571aab2f5580804c4b9089c4eb3b2da5c9d40e8  index.html
+6e077e5cc82bf2df47d6b4c1a474e667b8f8b7285a4de4fe035809b2499cce73  index.html
 0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f  pdf-lib.min.js
 #
 # 補足: 今回の照合では、配信レスポンスはソース本体とバイト単位で完全一致しました
