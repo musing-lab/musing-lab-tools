@@ -81,3 +81,7 @@ node image-compress-tests.js
 ## 依存について
 
 依存なし。このツールは外部ライブラリを使用していません。処理はすべて `index.html` 内の JavaScript（Canvas API）で実装しています。詳しくは `dependencies.txt` を見てください。
+
+## スターとフォロー
+
+役に立ったら、このリポジトリ（[musing-lab-tools](https://github.com/musing-lab/musing-lab-tools)）へのスターと、[musing-lab](https://github.com/musing-lab) のフォローをお願いします。
