@@ -3,12 +3,14 @@
 # 取得・照合日: 2026-12-08
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-6375b1cef7b54ee4af2d90a6c5c89f845b331f1cff21ad4839f2d0ed64cf75c7  index.html
+76c1f53e37226bbd4be94111489f88ac22d98fbfe934638ce6b4966cd39c9ab1  index.html
 45dc3dd03dc07a06705a2c2989b8c7f709013f04bd5386e3279d4e447f07ebd7  js-yaml.min.js
 #
-# 補足: 今回の照合では、配信レスポンスには Cloudflare Web Analytics の
-# ビーコン（static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
-# </body> 直前に自動挿入されていました（配信レスポンス全体のSHA-256: b6ba0524c71d46da2bc77fbc48af5855af4bd92110e564792ba7609dfa61d735）。
-# その1行を取り除くと、配信ファイルは上記のソース本体とバイト単位で
-# 完全一致することを確認しました。
+# 補足: 今回の照合（2026-12-08）では、配信レスポンスは上記のソース本体と
+# バイト単位で完全一致しました（Cloudflare Web Analytics のビーコンは
+# 挿入されていませんでした）。
+# アクセス条件によっては、配信レスポンスの </body> 直前にビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# 自動挿入される場合があります。その場合は、その1行を取り除くと
+# 配信ファイルは上記のソース本体とバイト単位で完全一致します。
 # js-yaml.min.js は配信ファイルとソースがそのまま完全一致しました。
