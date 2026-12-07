@@ -22,6 +22,7 @@
 | フォルダ | ツール | 状態 |
 | --- | --- | --- |
 | tools/photo-metadata/ | [写真の位置情報を消す](https://musing-lab.com/tools/photo-metadata/) | 公開済み |
+| tools/image-compress/ | [画像の圧縮・リサイズ](https://musing-lab.com/tools/image-compress/) | 公開済み |
 
 ## ライセンス
 
