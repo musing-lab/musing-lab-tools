@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文字数カウンター | Musing Lab</title>
+<meta name="description" content="文字数（空白・改行を除く内訳つき）・単語数・行数・段落数・原稿用紙（400字詰め）換算と、X・Instagram・Threadsの上限までの残りをその場で数えるツール。処理はブラウザの中だけで、入力した文章はサーバーに送られません。">
+<meta property="og:title" content="文字数カウンター | Musing Lab">
+<meta property="og:description" content="文字数・原稿用紙換算・SNSの残りを、端末の中だけで。入力した文章はサーバーに送られません。">
+<meta property="og:url" content="https://musing-lab.com/tools/char-counter/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/char-counter.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/char-counter.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn.small { font-size: 13px; padding: 8px 16px; margin-top: 0; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  textarea {
+    width: 100%; min-height: 180px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px; line-height: 1.7; color: var(--ink); background: #fff; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  .field-label:first-child { margin-top: 0; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .controls .spacer { flex: 1; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .stat .k { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .stat .v { font-size: 22px; font-weight: 800; line-height: 1.3; }
+  .stat .v .unit { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .sns { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .sns h3 { font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+  .sns-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .sns-row:last-child { border-bottom: none; }
+  .sns-row .name { font-weight: 700; }
+  .sns-row .name .lim { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .sns-row .val { text-align: right; color: var(--muted); white-space: nowrap; }
+  .sns-row .val b { color: var(--ink); font-size: 15px; }
+  .sns-row .val .over { color: var(--bad); font-weight: 800; }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/tools/">← 実用ツール一覧へ</a>
+</header>
+<main>
+  <h1>文字数カウンター</h1>
+  <p class="subtitle">文章を貼るだけで、文字数の内訳・原稿用紙換算・SNS上限までの残りをその場で数えます。<br>処理はすべてこの端末の中だけ。入力した文章がサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="field-label">入力（文章）</div>
+      <textarea id="input" placeholder="ここに文章を入力するか、貼り付けてください" spellcheck="false"></textarea>
+      <div class="controls">
+        <button class="btn sub small" id="sampleBtn" type="button">サンプル入力</button>
+        <button class="btn sub small" id="clearBtn" type="button">クリア</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">文字数（全体）</div><div class="v"><span id="stAll">0</span><span class="unit"> 文字</span></div></div>
+        <div class="stat"><div class="k">文字数（空白・改行を除く）</div><div class="v"><span id="stNoWs">0</span><span class="unit"> 文字</span></div></div>
+        <div class="stat"><div class="k">文字数（改行のみ除く）</div><div class="v"><span id="stNoNl">0</span><span class="unit"> 文字</span></div></div>
+        <div class="stat"><div class="k">単語数（空白区切り）</div><div class="v"><span id="stWords">0</span><span class="unit"> 語</span></div></div>
+        <div class="stat"><div class="k">行数</div><div class="v"><span id="stLines">0</span><span class="unit"> 行</span></div></div>
+        <div class="stat"><div class="k">段落数</div><div class="v"><span id="stParas">0</span><span class="unit"> 段落</span></div></div>
+        <div class="stat"><div class="k">原稿用紙（400字詰め）換算</div><div class="v"><span id="stGenko">0</span><span class="unit"> 枚</span></div></div>
+      </div>
+
+      <div class="sns">
+        <h3>SNS上限チェック（目安）</h3>
+        <div class="sns-row"><span class="name">X（投稿）<span class="lim"> 上限：重み付き280</span></span><span class="val" id="snsX"></span></div>
+        <div class="sns-row"><span class="name">Instagram<span class="lim"> キャプション上限：2,200文字</span></span><span class="val" id="snsInsta"></span></div>
+        <div class="sns-row"><span class="name">Threads<span class="lim"> 投稿上限：500文字</span></span><span class="val" id="snsThreads"></span></div>
+        <div class="sns-row"><span class="name">note（記事）<span class="lim"> 上限は公式に示されていないため参考表示</span></span><span class="val" id="snsNote"></span></div>
+        <p class="note">Xの数え方は、日本語や絵文字を重み2、英字などを重み1、URLを1件23として数える公開仕様の範囲で実装した<b>目安</b>です。絵文字の結合（家族絵文字など）の細部やURL判定の細部は公式ライブラリと異なる場合があります。最終確認は各サービスの投稿画面で行ってください。日本語だけの文章なら、Xには最大140文字まで入ります。</p>
+      </div>
+
+      <div class="btn-row">
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：入力した文章は端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">入力した文章</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">テキスト</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">結果を表示</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">文字数と残り</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">入力した文章は、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： 文章の集計は、すべてお使いのブラウザの中で行います。入力した文章をアップロードする仕組み自体がありません。ブラウザを閉じれば文章は消え、このページが保存することもありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、入力した文章は含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま入力すると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、入力した文章が送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても数えられます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページ自身は、外部のプログラムやフォント、広告を読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。まだ公開していない文章や、仕事の下書きを貼るのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+      <p class="note">役に立ったら、GitHubで<a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">スター</a>と<a href="https://github.com/musing-lab" target="_blank" rel="noopener">musing-labのフォロー</a>をお願いします。</p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること・数え方の定義</h2>
+      <ul>
+        <li><b>文字数の内訳</b>： 全体、空白・改行を除いた数、改行のみ除いた数を並べて表示します</li>
+        <li><b>原稿用紙換算</b>： 全体の文字数を400で割った枚数（小数1桁と、切り上げ枚数）です</li>
+        <li><b>SNS上限チェック</b>： X・Instagram・Threadsの上限までの残りを出します（Xは重み付きの目安）</li>
+      </ul>
+      <p>数え方の定義は次のとおりです。「1文字」はUnicodeのコードポイント単位で、絵文字や一部の漢字のように2単位で表される文字（サロゲートペア）も1文字として数えます。ただし、結合文字（「か」＋濁点など）や、つなぎ文字で連結された絵文字（家族絵文字など）は、コードポイントの個数分を数えます。単語数は空白で区切った塊の数で、日本語文は空白で区切られないため、形態素（意味の単位）での単語数ではありません。行数は、改行コード（CRLF・CR・LF）をそろえて数え、末尾の改行の後ろは数えません。段落数は、空行で区切られた塊の数です。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 集計ロジック（テスト対象） =====
+  // 文字数などを数える純粋関数群。DOMにもネットワークにも触れない。
+  // 数え方の定義は受け入れ条件（acceptance.md）が正本。
+
+  function codePointCount(text) {
+    return Array.from(text).length;
+  }
+
+  function normalizeNewlines(text) {
+    return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  }
+
+  function countNoWhitespace(text) {
+    return codePointCount(text.replace(/\s/g, ""));
+  }
+
+  function countNoNewlines(text) {
+    return codePointCount(text.replace(/[\r\n]/g, ""));
+  }
+
+  function countWords(text) {
+    var t = text.trim();
+    if (t === "") return 0;
+    return t.split(/\s+/).length;
+  }
+
+  function countLines(text) {
+    if (text === "") return 0;
+    var n = normalizeNewlines(text);
+    var lines = n.split("\n").length;
+    if (n.charAt(n.length - 1) === "\n") lines -= 1;
+    return lines;
+  }
+
+  function countParagraphs(text) {
+    var lines = normalizeNewlines(text).split("\n");
+    var count = 0;
+    var inBlock = false;
+    for (var i = 0; i < lines.length; i++) {
+      if (/^\s*$/.test(lines[i])) {
+        inBlock = false;
+      } else if (!inBlock) {
+        count++;
+        inBlock = true;
+      }
+    }
+    return count;
+  }
+
+  // X（twitter-text 設定 v3 の公開範囲）：重み1の範囲は1、それ以外は2。URLは1件23。
+  var X_LIMIT = 280;
+  var X_URL_WEIGHT = 23;
+  function xCharWeight(cp) {
+    if (cp <= 0x10FF) return 1;
+    if (cp >= 0x2000 && cp <= 0x200D) return 1;
+    if (cp >= 0x2010 && cp <= 0x201F) return 1;
+    if (cp >= 0x2032 && cp <= 0x2037) return 1;
+    return 2;
+  }
+  function xWeightedLength(text) {
+    var urls = text.match(/https?:\/\/[^\s]+/g);
+    var urlCount = urls ? urls.length : 0;
+    var rest = text.replace(/https?:\/\/[^\s]+/g, "");
+    var w = urlCount * X_URL_WEIGHT;
+    var chars = Array.from(rest);
+    for (var i = 0; i < chars.length; i++) {
+      w += xCharWeight(chars[i].codePointAt(0));
+    }
+    return w;
+  }
+
+  var SNS_LIMITS = [
+    { id: "x", name: "X", limit: X_LIMIT, weighted: true },
+    { id: "instagram", name: "Instagram", limit: 2200, weighted: false },
+    { id: "threads", name: "Threads", limit: 500, weighted: false }
+  ];
+
+  function analyzeText(text) {
+    var chars = codePointCount(text);
+    var xw = xWeightedLength(text);
+    var sns = SNS_LIMITS.map(function (s) {
+      var used = s.weighted ? xw : chars;
+      return { id: s.id, name: s.name, limit: s.limit, used: used, remaining: s.limit - used, over: used > s.limit };
+    });
+    return {
+      chars: chars,
+      noWhitespace: countNoWhitespace(text),
+      noNewlines: countNoNewlines(text),
+      words: countWords(text),
+      lines: countLines(text),
+      paragraphs: countParagraphs(text),
+      genko: chars / 400,
+      genkoCeil: Math.ceil(chars / 400),
+      xWeighted: xw,
+      sns: sns
+    };
+  }
+  // ===== 集計ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。入力内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/char-counter/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+
+  var input = el("input");
+
+  function fmt(n) { return n.toLocaleString("ja-JP"); }
+
+  function snsText(st) {
+    if (st.over) {
+      return "使用 " + fmt(st.used) + " / " + fmt(st.limit) + "　<span class=\"over\">" + fmt(-st.remaining) + " 超過</span>";
+    }
+    return "使用 " + fmt(st.used) + " / " + fmt(st.limit) + "　残り <b>" + fmt(st.remaining) + "</b>";
+  }
+
+  function render() {
+    var r = analyzeText(input.value);
+    el("stAll").textContent = fmt(r.chars);
+    el("stNoWs").textContent = fmt(r.noWhitespace);
+    el("stNoNl").textContent = fmt(r.noNewlines);
+    el("stWords").textContent = fmt(r.words);
+    el("stLines").textContent = fmt(r.lines);
+    el("stParas").textContent = fmt(r.paragraphs);
+    el("stGenko").textContent = r.genko.toFixed(1) + "（切り上げ " + fmt(r.genkoCeil) + "）";
+    for (var i = 0; i < r.sns.length; i++) {
+      var st = r.sns[i];
+      var target = st.id === "x" ? el("snsX") : (st.id === "instagram" ? el("snsInsta") : el("snsThreads"));
+      target.innerHTML = snsText(st);
+    }
+    el("snsNote").innerHTML = "現在 <b>" + fmt(r.chars) + "</b> 文字";
+    if (input.value.length > 0) markUsed();
+  }
+
+  input.addEventListener("input", render);
+  el("sampleBtn").addEventListener("click", function () {
+    input.value = "文字数カウンターのサンプルです。\n文章を貼ると、文字数や原稿用紙の枚数、SNSの残りがその場で分かります。\n\n詳しくはこちら https://musing-lab.com/tools/char-counter/";
+    render();
+  });
+  el("clearBtn").addEventListener("click", function () {
+    input.value = "";
+    render();
+  });
+  render();
+
+  var pageUrl = "https://musing-lab.com/tools/char-counter/";
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("文字数・原稿用紙換算・SNSの残りがその場で分かるツール「文字数カウンター」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { count("share"); });
+})();
+</script>
+</body>
+</html>
