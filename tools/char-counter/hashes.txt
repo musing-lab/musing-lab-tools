@@ -1,0 +1,14 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/char-counter/
+# 取得・照合日: 2026-12-10
+#
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+d28e41da43dad943891c523ce5b65477eceb2d9f676d8e703add5822da60a641  index.html
+#
+# 補足: 今回の照合（2026-12-10）では、配信レスポンスは上記のソース本体と
+# バイト単位で完全一致しました（Cloudflare Web Analytics のビーコンは
+# 挿入されていませんでした）。
+# アクセス条件によっては、配信レスポンスの </body> 直前にビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# 自動挿入される場合があります。その場合は、その1行を取り除くと
+# 配信ファイルは上記のソース本体とバイト単位で完全一致します。
