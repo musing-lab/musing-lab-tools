@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIエージェント介入率の測定ツール | Musing Lab</title>
+<meta name="description" content="AIエージェントの実行ログを貼るだけで、人への介入率（質問・承認・中断の回数をツール呼び出し1,000回あたりで表した指標）を測定し、改善前／改善後の削減率まで出すツール。処理はブラウザの中だけで、ログはサーバーに送られません。">
+<meta property="og:title" content="AIエージェント介入率の測定ツール | Musing Lab">
+<meta property="og:description" content="ログを貼るだけで介入率と削減率を測定。ログは端末の中だけで処理され、サーバーに送られません。">
+<meta property="og:url" content="https://musing-lab.com/tools/intervention-rate/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/intervention-rate.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/intervention-rate.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #22303c;
+    --muted: #5c6b76;
+    --accent: #e07856;
+    --accent-soft: #fdeee8;
+    --bg: #fdfbf8;
+    --card: #ffffff;
+    --line: #e8e2d9;
+    --good: #2e9e6b;
+    --bad: #d9534f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; max-width: 720px; width: 100%; margin: 0 auto; flex: none;
+  }
+  .logo { font-weight: 800; font-size: 17px; letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back:hover { color: var(--accent); }
+  main {
+    flex: 1; width: 100%; max-width: 720px; margin: 0 auto;
+    padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 800; text-align: center; }
+  .subtitle { color: var(--muted); font-size: 13px; text-align: center; margin-top: 2px; line-height: 1.7; }
+  .stack { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .panel {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .panel p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel ul { margin: 6px 0 6px 18px; }
+  .panel li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+  .panel li b, .panel p b { color: var(--ink); }
+  .panel a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; text-decoration: none;
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    border-radius: 999px; padding: 11px 24px; margin-top: 12px;
+    transition: transform .12s ease, opacity .12s ease;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; padding: 10px 20px; }
+  .btn.small { font-size: 13px; padding: 8px 16px; margin-top: 0; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .warn { font-size: 12px; color: var(--bad); line-height: 1.7; margin-top: 10px; font-weight: 700; }
+  .flow { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  textarea {
+    width: 100%; min-height: 140px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.6; color: var(--ink); background: #fff; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea.pattern { min-height: 84px; }
+  input[type="number"] {
+    width: 140px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font-family: inherit; font-size: 14px; color: var(--ink); background: #fff;
+  }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  .field-label:first-child { margin-top: 0; }
+  .field-label .hint { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .manual { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .result { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .result h3 { font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+  .rate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rate-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }
+  .rate-card .k { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .rate-card .v { font-size: 30px; font-weight: 800; line-height: 1.3; }
+  .rate-card .v .unit { font-size: 11px; font-weight: 400; color: var(--muted); }
+  .rate-card .detail { font-size: 12px; color: var(--muted); line-height: 1.8; margin-top: 4px; }
+  .compare { margin-top: 10px; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 12px; text-align: center; }
+  .compare .k { font-size: 11px; color: var(--muted); }
+  .compare .v { font-size: 26px; font-weight: 800; line-height: 1.4; }
+  .compare .v.good { color: var(--good); }
+  .compare .v.bad { color: var(--bad); }
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  summary { font-size: 13px; font-weight: 800; cursor: pointer; }
+  canvas#cardCanvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; display: block; }
+  footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Musing<span>Lab</span></a>
+  <a class="back" href="/tools/">← 実用ツール一覧へ</a>
+</header>
+<main>
+  <h1>AIエージェント介入率の測定ツール</h1>
+  <p class="subtitle">エージェントの実行ログを貼るだけで、人への介入率（質問・承認・中断の回数を<br>ツール呼び出し1,000回あたりで表した指標）と、改善前／改善後の削減率を測定します。<br>処理はすべてこの端末の中だけ。貼り付けたログがサーバーに送られることはありません。</p>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="field-label">改善前のログ<span class="hint">片方だけでも測定できます</span></div>
+      <textarea id="logBefore" placeholder="改善前の実行ログを貼り付けてください" spellcheck="false"></textarea>
+      <div class="manual">
+        <label for="manualBefore">ツール呼び出し回数（手入力・任意）</label>
+        <input type="number" id="manualBefore" min="1" step="1" placeholder="検出値を上書き">
+      </div>
+
+      <div class="field-label">改善後のログ<span class="hint">比較しない場合は空のままでOK</span></div>
+      <textarea id="logAfter" placeholder="改善後の実行ログを貼り付けてください" spellcheck="false"></textarea>
+      <div class="manual">
+        <label for="manualAfter">ツール呼び出し回数（手入力・任意）</label>
+        <input type="number" id="manualAfter" min="1" step="1" placeholder="検出値を上書き">
+      </div>
+
+      <div class="controls">
+        <button class="btn sub small" id="sampleBtn" type="button">サンプルログを読み込む</button>
+        <button class="btn sub small" id="clearBtn" type="button">クリア</button>
+      </div>
+      <p class="warn hidden" id="patternWarn"></p>
+
+      <div class="result">
+        <h3>測定結果</h3>
+        <div class="rate-row">
+          <div class="rate-card">
+            <div class="k">改善前の介入率</div>
+            <div class="v"><span id="rateBefore">—</span><span class="unit"> / 1,000回</span></div>
+            <div class="detail" id="detailBefore">ログを貼ると表示されます</div>
+          </div>
+          <div class="rate-card">
+            <div class="k">改善後の介入率</div>
+            <div class="v"><span id="rateAfter">—</span><span class="unit"> / 1,000回</span></div>
+            <div class="detail" id="detailAfter">ログを貼ると表示されます</div>
+          </div>
+        </div>
+        <div class="compare hidden" id="compareBox">
+          <div class="k">前後比較</div>
+          <div class="v" id="compareVal"></div>
+          <div class="k" id="compareSub"></div>
+        </div>
+        <p class="note">介入率 ＝（質問＋承認＋中断）÷ ツール呼び出し回数 × 1,000。ツール呼び出しが検出できない場合は率を表示しません。回数が分かっている場合は手入力してください。</p>
+      </div>
+
+      <details>
+        <summary>検出パターンを編集する（1行に正規表現1つ）</summary>
+        <p class="note">既定パターンは一般的なログ表記への当てはめで、特定製品の公式形式ではありません。お使いのログ形式に合わせて書き換えてください。1行は最大で1分類にだけ数えます（優先順位：承認 ＞ 質問 ＞ 中断）。不正な正規表現の行は無視され、件数が警告表示されます。</p>
+        <div class="field-label">質問のパターン</div>
+        <textarea class="pattern" id="patQuestion" spellcheck="false"></textarea>
+        <div class="field-label">承認のパターン</div>
+        <textarea class="pattern" id="patApproval" spellcheck="false"></textarea>
+        <div class="field-label">中断のパターン</div>
+        <textarea class="pattern" id="patInterrupt" spellcheck="false"></textarea>
+        <div class="field-label">ツール呼び出しのパターン</div>
+        <textarea class="pattern" id="patTool" spellcheck="false"></textarea>
+        <div class="controls">
+          <button class="btn sub small" id="resetPatternBtn" type="button">パターンを既定に戻す</button>
+        </div>
+      </details>
+
+      <div class="result">
+        <h3>結果カード（シェア用）</h3>
+        <canvas id="cardCanvas" width="1200" height="630"></canvas>
+        <p class="note">カード画像とシェア文には集計値だけが入り、ログ本文は含まれません。</p>
+        <div class="btn-row">
+          <button class="btn sub" id="saveImageBtn" type="button">カード画像を保存</button>
+          <button class="btn sub" id="copyShareBtn" type="button">シェア文をコピー</button>
+          <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+        </div>
+        <p class="note hidden" id="copyDone">シェア文をコピーしました。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <svg class="flow" viewBox="0 0 520 150" role="img" aria-label="処理の流れ図：貼り付けたログは端末の中だけで処理され、サーバーには送られません">
+        <rect x="8" y="38" width="150" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="83" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">貼り付けたログ</text>
+        <text x="83" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">テキスト</text>
+        <rect x="196" y="38" width="150" height="74" rx="12" fill="#fdeee8" stroke="#e07856" stroke-width="2"/>
+        <text x="271" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">このページが処理</text>
+        <text x="271" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">端末の中だけ</text>
+        <rect x="384" y="38" width="128" height="74" rx="12" fill="#fdfbf8" stroke="#e8e2d9" stroke-width="2"/>
+        <text x="448" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#22303c">結果を表示</text>
+        <text x="448" y="94" text-anchor="middle" font-size="12" fill="#5c6b76">介入率と削減率</text>
+        <line x1="158" y1="75" x2="192" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="192,75 182,69 182,81" fill="#22303c"/>
+        <line x1="346" y1="75" x2="380" y2="75" stroke="#22303c" stroke-width="2"/>
+        <polygon points="380,75 370,69 370,81" fill="#22303c"/>
+        <text x="260" y="22" text-anchor="middle" font-size="12" fill="#d9534f" font-weight="700">サーバーへの送信： なし</text>
+        <text x="260" y="132" text-anchor="middle" font-size="11" fill="#5c6b76">このページから出る通信は2種類だけです（下に正直に書きました）</text>
+        <text x="260" y="146" text-anchor="middle" font-size="11" fill="#5c6b76">貼り付けたログは、どちらの通信にも含まれません</text>
+      </svg>
+      <ul>
+        <li><b>端末内処理</b>： ログの集計は、すべてお使いのブラウザの中で行います。ログをアップロードする仕組み自体がありません。ブラウザを閉じればログは消え、このページが保存することもありません。</li>
+        <li><b>通信は2種類だけ</b>： 処理そのものは端末の中で完結しますが、このページからは2種類の通信が出ます。①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②このサイトの配信に使っているCloudflareのアクセス解析で、配信の仕組みにより小さなプログラム（ビーコン）が自動で入り、ページが見られた回数などの匿名のアクセス統計がCloudflare（cloudflareinsights.com）へ送られます。どちらの通信にも、貼り付けたログは含まれません。</li>
+        <li><b>自分で確かめられます</b>： パソコンのブラウザなら、開発者ツールの「ネットワーク」タブを開いたまま貼り付けると、出ていく通信を全部見ることができます。宛先がこのサイトとCloudflare（アクセス統計用）だけであること、ログが送られていないことを、その場で確認できます。</li>
+        <li><b>オフラインでも動きます</b>： ページを読み込んだあとは、機内モードにしても測定できます。通信が要らないことの、もうひとつの確かめ方です。</li>
+        <li><b>読み込むものは最小限に</b>： このページ自身は、外部のプログラムやフォント、広告を読み込んでいません。処理のコードは、このページのソースを表示すれば全文が読めます。例外は、上に書いたCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）だけです。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。仕事のエージェントのログには、コードや社内情報が混ざることがあります。外のサービスに貼るのに抵抗がある——そういう場面のために作りました。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+      <p class="note">役に立ったら、GitHubで<a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">スター</a>と<a href="https://github.com/musing-lab" target="_blank" rel="noopener">musing-labのフォロー</a>をお願いします。</p>
+    </div>
+
+    <div class="panel">
+      <h2>このツールでできること・数え方の定義と限界</h2>
+      <ul>
+        <li><b>介入率の測定</b>： 質問・承認・中断の合計を、ツール呼び出し1,000回あたりの回数に換算します</li>
+        <li><b>前後比較</b>： 改善前／改善後のログを両方入れると、削減率（増えた場合は増加率）を出します</li>
+        <li><b>パターン編集</b>： 検出に使う正規表現を画面上で書き換えて、自分のログ形式に合わせられます</li>
+      </ul>
+      <p>数え方は次のとおりです。ログは行単位で数え、1行は最大で1分類（承認 ＞ 質問 ＞ 中断の優先順位）にだけ数えます。ツール呼び出しは介入とは独立に数えます。手入力したツール呼び出し回数（正の整数）は検出値より優先します。</p>
+      <p style="margin-top:8px"><b>限界も正直に書きます。</b>検出は正規表現パターンによる行マッチであり、ログの意味を理解しているわけではありません。形式が違えば数え漏れ・数え過ぎが起きますし、1回の介入が複数行にまたがるログでは過大に数える場合があります。既定パターンは一般的な表記への当てはめで、特定製品の公式形式ではありません。比較のときは、改善前／改善後で同じパターン・同じ形式のログを使うことが前提です。数字は「同じ数え方での相対比較」として使うのが向いています。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <a href="/">Musing Lab</a> の実験コンテンツです。
+</footer>
+<script>
+(function () {
+  "use strict";
+
+  // ===== 集計ロジック（テスト対象） =====
+  // ログから介入とツール呼び出しを数える純粋関数群。DOMにもネットワークにも触れない。
+  // 数え方の定義は受け入れ条件（acceptance.md）が正本。
+
+  var DEFAULT_PATTERNS = {
+    question: [
+      "^\\s*(質問|確認|question)\\s*[:：]",
+      "[？?]\\s*$",
+      "(教えてください|選んでください|入力してください|どうしますか|どちらにしますか|よろしいですか)",
+      "AskUserQuestion|ask_user|user_input|clarifying question"
+    ],
+    approval: [
+      "^\\s*(承認|許可|approval|permission)\\s*[:：]",
+      "(承認|許可)(を|が)?(求め|お願い|ください|しますか)",
+      "(実行|続行|進め)て(も)?よいですか",
+      "\\b(approve|approval|permission)\\b"
+    ],
+    interrupt: [
+      "(中断|停止しました|停止します|エラー|異常終了)",
+      "\\b(error|failed|failure|exception|timeout|timed out|aborted|interrupted)\\b",
+      "exit code [1-9]"
+    ],
+    tool: [
+      "tool_use|tool call|tool_call|function_call|ツール呼び出し",
+      "^\\s*\\[tool\\]",
+      "^\\s*(Running|実行中)\\s*[:：]"
+    ]
+  };
+
+  function parsePatternText(text) {
+    return String(text == null ? "" : text)
+      .split(/\r\n|\r|\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s !== ""; });
+  }
+
+  function compilePatterns(patternTexts) {
+    var compiled = {};
+    var invalid = 0;
+    ["question", "approval", "interrupt", "tool"].forEach(function (key) {
+      compiled[key] = [];
+      var list = patternTexts && patternTexts[key] ? patternTexts[key] : [];
+      list.forEach(function (src) {
+        try {
+          compiled[key].push(new RegExp(src, "i"));
+        } catch (e) {
+          invalid++;
+        }
+      });
+    });
+    return { compiled: compiled, invalid: invalid };
+  }
+
+  function matchesAny(regexes, line) {
+    for (var i = 0; i < regexes.length; i++) {
+      if (regexes[i].test(line)) return true;
+    }
+    return false;
+  }
+
+  function validManualToolCalls(value) {
+    if (value === null || value === undefined || value === "") return null;
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0 || Math.floor(n) !== n) return null;
+    return n;
+  }
+
+  // patternTexts: {question:[...], approval:[...], interrupt:[...], tool:[...]}
+  function analyzeLog(text, patternTexts, manualToolCalls) {
+    var c = compilePatterns(patternTexts);
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    var question = 0, approval = 0, interrupt = 0, toolDetected = 0, nonEmpty = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.trim() === "") continue;
+      nonEmpty++;
+      if (matchesAny(c.compiled.tool, line)) toolDetected++;
+      if (matchesAny(c.compiled.approval, line)) approval++;
+      else if (matchesAny(c.compiled.question, line)) question++;
+      else if (matchesAny(c.compiled.interrupt, line)) interrupt++;
+    }
+    var interventions = question + approval + interrupt;
+    var manual = validManualToolCalls(manualToolCalls);
+    var toolCalls = manual !== null ? manual : toolDetected;
+    var toolSource = manual !== null ? "manual" : (toolDetected > 0 ? "detected" : "none");
+    var rate = toolCalls > 0 ? (interventions / toolCalls) * 1000 : null;
+    return {
+      lines: nonEmpty,
+      question: question,
+      approval: approval,
+      interrupt: interrupt,
+      interventions: interventions,
+      toolDetected: toolDetected,
+      toolCalls: toolCalls,
+      toolSource: toolSource,
+      rate: rate,
+      invalidPatterns: c.invalid
+    };
+  }
+
+  // 削減率（%）。改善前の率が0・未測定、または改善後が未測定なら null。
+  function reductionRate(beforeRate, afterRate) {
+    if (beforeRate === null || beforeRate === undefined) return null;
+    if (afterRate === null || afterRate === undefined) return null;
+    if (!(beforeRate > 0)) return null;
+    return ((beforeRate - afterRate) / beforeRate) * 100;
+  }
+
+  function formatRate(rate) {
+    if (rate === null || rate === undefined || !isFinite(rate)) return "—";
+    return rate.toFixed(2);
+  }
+
+  var SAMPLE_BEFORE = [
+    "タスクを開始します",
+    "[tool] read_file src/app.js",
+    "[tool] search \"TODO\"",
+    "質問：どの形式で出力しますか？",
+    "[tool] read_file src/config.json",
+    "[tool] run_test",
+    "エラー：接続がタイムアウトしました",
+    "[tool] read_file README.md",
+    "[tool] search \"export\"",
+    "設定ファイルの場所を教えてください",
+    "[tool] edit_file src/app.js",
+    "[tool] run_test",
+    "承認をお願いします：このコマンドを実行してよいですか？",
+    "[tool] run_command npm test",
+    "[tool] read_file src/util.js",
+    "[tool] edit_file src/util.js",
+    "[tool] run_test",
+    "タスクが完了しました"
+  ].join("\n");
+
+  var SAMPLE_AFTER = [
+    "タスクを開始します",
+    "[tool] read_file src/app.js",
+    "[tool] search \"TODO\"",
+    "[tool] read_file src/config.json",
+    "[tool] run_test",
+    "接続を再試行して成功しました",
+    "[tool] read_file README.md",
+    "[tool] search \"export\"",
+    "質問：どの形式で出力しますか？",
+    "[tool] edit_file src/app.js",
+    "[tool] run_test",
+    "[tool] read_file src/util.js",
+    "承認をお願いします：このコマンドを実行してよいですか？",
+    "[tool] run_command npm test",
+    "[tool] edit_file src/util.js",
+    "[tool] run_test",
+    "タスクが完了しました"
+  ].join("\n");
+  // ===== 集計ロジックここまで =====
+
+  var el = function (id) { return document.getElementById(id); };
+
+  /* ---------- 利用計測（ファネル）：節目で計測専用パスへ通知するだけ。ログ内容は送らない。失敗してもツールは止めない ---------- */
+  var usedCounted = false;
+  var shareCounted = false;
+  function count(step) {
+    try {
+      var url = "/count/intervention-rate/" + step;
+      if (navigator.sendBeacon) { navigator.sendBeacon(url); }
+      else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
+    } catch (e) { /* 計測の失敗は無視する */ }
+  }
+  function markUsed() { if (!usedCounted) { usedCounted = true; count("use"); } }
+  function markShare() { if (!shareCounted) { shareCounted = true; count("share"); } }
+
+  var pageUrl = "https://musing-lab.com/tools/intervention-rate/";
+
+  function patternTextsFromUi() {
+    return {
+      question: parsePatternText(el("patQuestion").value),
+      approval: parsePatternText(el("patApproval").value),
+      interrupt: parsePatternText(el("patInterrupt").value),
+      tool: parsePatternText(el("patTool").value)
+    };
+  }
+
+  function resetPatterns() {
+    el("patQuestion").value = DEFAULT_PATTERNS.question.join("\n");
+    el("patApproval").value = DEFAULT_PATTERNS.approval.join("\n");
+    el("patInterrupt").value = DEFAULT_PATTERNS.interrupt.join("\n");
+    el("patTool").value = DEFAULT_PATTERNS.tool.join("\n");
+  }
+
+  function fmt(n) { return n.toLocaleString("ja-JP"); }
+
+  function detailText(r, hasLog) {
+    if (!hasLog) return "ログを貼ると表示されます";
+    var toolLabel = r.toolSource === "manual"
+      ? "ツール呼び出し " + fmt(r.toolCalls) + "回（手入力）"
+      : (r.toolSource === "detected"
+        ? "ツール呼び出し " + fmt(r.toolCalls) + "回（検出）"
+        : "ツール呼び出し 検出できず（手入力してください）");
+    return "質問 " + fmt(r.question) + " / 承認 " + fmt(r.approval) + " / 中断 " + fmt(r.interrupt)
+      + "<br>介入合計 " + fmt(r.interventions) + "件<br>" + toolLabel;
+  }
+
+  var lastBefore = null;
+  var lastAfter = null;
+  var lastReduction = null;
+
+  function shareText() {
+    var parts = ["AIエージェントの介入率を測定しました"];
+    if (lastBefore && lastBefore.rate !== null) parts.push("改善前 " + formatRate(lastBefore.rate) + " / 1,000回");
+    if (lastAfter && lastAfter.rate !== null) parts.push("改善後 " + formatRate(lastAfter.rate) + " / 1,000回");
+    if (lastReduction !== null) {
+      parts.push(lastReduction >= 0
+        ? "削減率 " + lastReduction.toFixed(1) + "%"
+        : "増加率 " + Math.abs(lastReduction).toFixed(1) + "%");
+    }
+    if (parts.length === 1) parts.push("ログを貼るだけで、質問・承認・中断の回数をツール呼び出し1,000回あたりで測定できます");
+    return parts.join("、") + "。ログは端末の中だけで処理されるツールです。";
+  }
+
+  function drawCard() {
+    var canvas = el("cardCanvas");
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#fdfbf8";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#e8e2d9";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.fillStyle = "#e07856";
+    ctx.fillRect(24, 24, W - 48, 14);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#22303c";
+    ctx.font = "800 44px sans-serif";
+    ctx.fillText("AIエージェント介入率", W / 2, 130);
+    ctx.fillStyle = "#5c6b76";
+    ctx.font = "400 26px sans-serif";
+    ctx.fillText("質問・承認・中断の回数 / ツール呼び出し1,000回", W / 2, 176);
+
+    var hasBefore = lastBefore && lastBefore.rate !== null;
+    var hasAfter = lastAfter && lastAfter.rate !== null;
+    if (hasBefore && hasAfter) {
+      ctx.fillStyle = "#5c6b76";
+      ctx.font = "700 28px sans-serif";
+      ctx.fillText("改善前", W / 2 - 260, 270);
+      ctx.fillText("改善後", W / 2 + 260, 270);
+      ctx.fillStyle = "#22303c";
+      ctx.font = "800 92px sans-serif";
+      ctx.fillText(formatRate(lastBefore.rate), W / 2 - 260, 375);
+      ctx.fillText(formatRate(lastAfter.rate), W / 2 + 260, 375);
+      ctx.fillStyle = "#e07856";
+      ctx.font = "800 56px sans-serif";
+      ctx.fillText("→", W / 2, 360);
+      if (lastReduction !== null) {
+        ctx.fillStyle = lastReduction >= 0 ? "#2e9e6b" : "#d9534f";
+        ctx.font = "800 52px sans-serif";
+        ctx.fillText(lastReduction >= 0
+          ? "削減率 " + lastReduction.toFixed(1) + "%"
+          : "増加率 " + Math.abs(lastReduction).toFixed(1) + "%", W / 2, 480);
+      }
+    } else if (hasBefore || hasAfter) {
+      var r = hasBefore ? lastBefore : lastAfter;
+      ctx.fillStyle = "#5c6b76";
+      ctx.font = "700 28px sans-serif";
+      ctx.fillText(hasBefore ? "改善前の介入率" : "改善後の介入率", W / 2, 290);
+      ctx.fillStyle = "#22303c";
+      ctx.font = "800 120px sans-serif";
+      ctx.fillText(formatRate(r.rate), W / 2, 425);
+      ctx.fillStyle = "#5c6b76";
+      ctx.font = "400 28px sans-serif";
+      ctx.fillText("質問 " + r.question + " / 承認 " + r.approval + " / 中断 " + r.interrupt
+        + "（ツール呼び出し " + r.toolCalls + "回）", W / 2, 490);
+    } else {
+      ctx.fillStyle = "#5c6b76";
+      ctx.font = "400 32px sans-serif";
+      ctx.fillText("ログを貼ると、ここに結果カードが出ます", W / 2, 360);
+    }
+    ctx.fillStyle = "#5c6b76";
+    ctx.font = "400 24px sans-serif";
+    ctx.fillText("Musing Lab — musing-lab.com/tools/intervention-rate/", W / 2, H - 64);
+  }
+
+  function render() {
+    var patterns = patternTextsFromUi();
+    var beforeText = el("logBefore").value;
+    var afterText = el("logAfter").value;
+    lastBefore = analyzeLog(beforeText, patterns, el("manualBefore").value);
+    lastAfter = analyzeLog(afterText, patterns, el("manualAfter").value);
+    lastReduction = reductionRate(lastBefore.rate, lastAfter.rate);
+
+    el("rateBefore").textContent = formatRate(lastBefore.rate);
+    el("rateAfter").textContent = formatRate(lastAfter.rate);
+    el("detailBefore").innerHTML = detailText(lastBefore, beforeText.trim() !== "");
+    el("detailAfter").innerHTML = detailText(lastAfter, afterText.trim() !== "");
+
+    var invalid = lastBefore.invalidPatterns;
+    if (invalid > 0) {
+      el("patternWarn").textContent = "検出パターンに不正な正規表現が " + invalid + " 件あり、無視しています。パターン編集欄を確認してください。";
+      el("patternWarn").classList.remove("hidden");
+    } else {
+      el("patternWarn").classList.add("hidden");
+    }
+
+    if (lastReduction !== null) {
+      el("compareBox").classList.remove("hidden");
+      var v = el("compareVal");
+      if (lastReduction >= 0) {
+        v.textContent = "削減率 " + lastReduction.toFixed(1) + "%";
+        v.className = "v good";
+      } else {
+        v.textContent = "増加率 " + Math.abs(lastReduction).toFixed(1) + "%";
+        v.className = "v bad";
+      }
+      el("compareSub").textContent = formatRate(lastBefore.rate) + " → " + formatRate(lastAfter.rate) + "（1,000回あたり）";
+    } else {
+      el("compareBox").classList.add("hidden");
+    }
+    drawCard();
+  }
+
+  ["logBefore", "logAfter"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      if (el(id).value.trim() !== "") markUsed();
+      render();
+    });
+  });
+  ["manualBefore", "manualAfter", "patQuestion", "patApproval", "patInterrupt", "patTool"].forEach(function (id) {
+    el(id).addEventListener("input", render);
+  });
+
+  el("sampleBtn").addEventListener("click", function () {
+    el("logBefore").value = SAMPLE_BEFORE;
+    el("logAfter").value = SAMPLE_AFTER;
+    el("manualBefore").value = "";
+    el("manualAfter").value = "";
+    render();
+  });
+  el("clearBtn").addEventListener("click", function () {
+    el("logBefore").value = "";
+    el("logAfter").value = "";
+    el("manualBefore").value = "";
+    el("manualAfter").value = "";
+    render();
+  });
+  el("resetPatternBtn").addEventListener("click", function () {
+    resetPatterns();
+    render();
+  });
+
+  el("saveImageBtn").addEventListener("click", function () {
+    markShare();
+    drawCard();
+    var a = document.createElement("a");
+    a.download = "intervention-rate.png";
+    a.href = el("cardCanvas").toDataURL("image/png");
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+
+  el("copyShareBtn").addEventListener("click", function () {
+    markShare();
+    var text = shareText() + " " + pageUrl + " #MusingLab";
+    function done() {
+      el("copyDone").classList.remove("hidden");
+      setTimeout(function () { el("copyDone").classList.add("hidden"); }, 3000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* コピー失敗時は無視 */ }
+    document.body.removeChild(ta);
+  }
+
+  el("shareX").href = "https://x.com/intent/post?text="
+    + encodeURIComponent("ログを貼るだけでAIエージェントの介入率と削減率が分かるツール「AIエージェント介入率の測定ツール」")
+    + "&url=" + encodeURIComponent(pageUrl)
+    + "&hashtags=" + encodeURIComponent("MusingLab");
+  el("shareX").addEventListener("click", function () { markShare(); });
+
+  resetPatterns();
+  render();
+})();
+</script>
+</body>
+</html>
