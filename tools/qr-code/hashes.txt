@@ -1,15 +1,15 @@
 # 配信中ファイルのSHA-256一覧
 # 配信URL: https://musing-lab.com/tools/qr-code/
-# 取得・照合日: 2026-12-08
+# 取得・照合日: 2026-12-21
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-a43fb29f1d2693306f94bc6b377bf76170155230fccd155382cbf7fca59c1548  index.html
+21052e5d5c3a28e3513aca5795ff052461afc70cd275617f77a7a1f7a758bff2  index.html
 6a1116192ed1dd67fa1bf31e77f5817103d71c23bbac24c382e698b7668bdd01  qrcodegen.js
 #
-# 補足: 今回の照合では、配信レスポンスはソース本体とバイト単位で
-# 完全一致しました（Cloudflare Web Analytics のビーコンは
-# 挿入されていませんでした）。
-# アクセス条件によっては、配信レスポンスの </body> 直前に
-# ビーコン（static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# 補足: 上記はこのフォルダのソース本体（サイトへデプロイしたファイル）の
+# ハッシュです。アクセス条件によっては、配信レスポンスの </body> 直前に
+# Cloudflare Web Analytics のビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
 # 自動挿入される場合があります。その場合は、その1行を取り除くと
 # 配信ファイルは上記のソース本体とバイト単位で完全一致します。
+# qrcodegen.js は配信ファイルとソースがそのまま一致します。
