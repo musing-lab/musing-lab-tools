@@ -1,14 +1,13 @@
 # 配信中ファイルのSHA-256一覧
 # 配信URL: https://musing-lab.com/tools/url-encode/
-# 取得・照合日: 2026-12-08
+# 取得・照合日: 2026-12-21
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-aaae0128ff6732675a508a381cdc69601029e45eaaf726fdf9177dc2a2b9f5ea  index.html
+daf5cb27a8aa0308b2ffc5709581fadfd5cd8d1674525cd901aea2be6dd0b69a  index.html
 #
-# 補足: 今回の照合（2026-12-08）では、配信レスポンスは上記のソース本体と
-# バイト単位で完全一致しました（Cloudflare Web Analytics のビーコンは
-# 挿入されていませんでした）。
-# アクセス条件によっては、配信レスポンスの </body> 直前にビーコン
+# 補足: 上記はこのフォルダのソース本体（サイトへデプロイしたファイル）の
+# ハッシュです。アクセス条件によっては、配信レスポンスの </body> 直前に
+# Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
 # 自動挿入される場合があります。その場合は、その1行を取り除くと
 # 配信ファイルは上記のソース本体とバイト単位で完全一致します。
