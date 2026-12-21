@@ -8,6 +8,7 @@
 <meta property="og:title" content="YAML整形・JSON変換 | Musing Lab">
 <meta property="og:description" content="YAMLの整形・検証とYAML⇔JSON変換を、端末の中だけで。入力データはサーバーに送られません。">
 <meta property="og:url" content="https://musing-lab.com/tools/yaml-format/">
+<link rel="canonical" href="https://musing-lab.com/tools/yaml-format/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://musing-lab.com/ogp/yaml-format.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -105,6 +106,23 @@
   footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
   footer a { color: var(--muted); }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "YAML整形・JSON変換",
+  "url": "https://musing-lab.com/tools/yaml-format/",
+  "description": "YAMLの整形と構文チェック、YAMLとJSONの相互変換を行うツール。構文エラーは行と位置で表示します。処理はブラウザの中だけで、入力したデータはサーバーに送られません。",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "JPY"
+  },
+  "inLanguage": "ja"
+}
+</script>
 </head>
 <body>
 <header>
@@ -190,6 +208,14 @@
       </ul>
       <p>YAMLの読み書きには、実績のあるライブラリ「js-yaml」（バージョン4.1.0、MITライセンス）を使っています。カスタムタグなどの拡張は、標準の範囲で読み取ります。</p>
     </div>
+      <div class="panel">
+      <h2>関連ツール</h2>
+      <ul>
+        <li><a href="/tools/json-format/">JSON整形・検証</a></li>
+        <li><a href="/tools/base64/">Base64変換</a></li>
+        <li><a href="/tools/">実用ツール一覧（全11本）</a></li>
+      </ul>
+    </div>
   </div>
 </main>
 <footer>
@@ -268,7 +294,16 @@
   var usedCounted = false;
   function count(step) {
     try {
-      var url = "/count/yaml-format/" + step;
+      var url = (function () {
+        var base = "/count/yaml-format/";
+        try {
+          var q = (window.location && window.location.search) || "";
+          if (/[?&]op=1(&|$)/.test(q)) { try { localStorage.setItem("ml-operator", "1"); } catch (e2) {} }
+          if (window.localStorage && localStorage.getItem("ml-operator") === "1") base = "/count-op/yaml-format/";
+          if (/[?&]op=0(&|$)/.test(q)) { base = "/count-op/yaml-format/"; try { localStorage.removeItem("ml-operator"); } catch (e2) {} }
+        } catch (e) { /* 印の確認に失敗したら通常の計測にする */ }
+        return base;
+      })() + step;
       if (navigator.sendBeacon) { navigator.sendBeacon(url); }
       else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
     } catch (e) { /* 計測の失敗は無視する */ }
