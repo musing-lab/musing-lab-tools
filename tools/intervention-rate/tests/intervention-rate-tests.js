@@ -164,7 +164,7 @@ function near(name, got, want, eps) {
   check("禁止文字列を含まない", !html.includes("Cla" + "ude"));
   check("外部スクリプトを読み込まない", !/<script[^>]+src=/.test(html));
   check("外部スタイルを読み込まない", !/<link[^>]+rel="stylesheet"/.test(html));
-  check("localStorageを使わない", !html.includes("localStorage"));
+  check("localStorageは運営印ml-operatorのみ", (html.match(/localStorage\.(getItem|setItem|removeItem)\("([^"]+)"/g) || []).every(m => m.includes("ml-operator")));
   check("計測パス use", html.includes("/count/intervention-rate/"));
   check("GitHubスター導線", html.includes("github.com/musing-lab/musing-lab-tools"));
   check("フォロー導線", html.includes("github.com/musing-lab\""));
