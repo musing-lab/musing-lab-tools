@@ -8,6 +8,7 @@
 <meta property="og:title" content="PDFの結合・分割 | Musing Lab">
 <meta property="og:description" content="PDFの結合とページの取り出しを、端末の中だけで。ファイルはサーバーに送られません。">
 <meta property="og:url" content="https://musing-lab.com/tools/pdf-merge/">
+<link rel="canonical" href="https://musing-lab.com/tools/pdf-merge/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://musing-lab.com/ogp/pdf-merge.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -114,6 +115,23 @@
   footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
   footer a { color: var(--muted); }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "PDFの結合・分割",
+  "url": "https://musing-lab.com/tools/pdf-merge/",
+  "description": "複数のPDFを1つに結合したり、ページ範囲を指定して取り出したりするツール。処理はブラウザの中だけで、ファイルはサーバーに送られません。PDFライブラリ（pdf-lib）はサイト内に同梱しています。",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "JPY"
+  },
+  "inLanguage": "ja"
+}
+</script>
 </head>
 <body>
 <header>
@@ -185,6 +203,14 @@
         <li><b>分割（1ページずつ）</b>： 全ページを、1ページずつのPDFファイルに分けます</li>
       </ul>
       <p>PDFの読み書きには、実績のあるライブラリ「pdf-lib」（バージョン1.17.1、MITライセンス）を使っています。パスワードで暗号化されたPDFは扱えません。フォームの入力内容など、一部の付属情報は結果に引き継がれないことがあります。</p>
+    </div>
+      <div class="panel">
+      <h2>関連ツール</h2>
+      <ul>
+        <li><a href="/tools/images-to-pdf/">画像→PDF変換</a></li>
+        <li><a href="/tools/photo-metadata/">写真の位置情報を消す</a></li>
+        <li><a href="/tools/">実用ツール一覧（全11本）</a></li>
+      </ul>
     </div>
   </div>
 </main>
@@ -317,7 +343,16 @@
   var usedCounted = false;
   function count(step) {
     try {
-      var url = "/count/pdf-merge/" + step;
+      var url = (function () {
+        var base = "/count/pdf-merge/";
+        try {
+          var q = (window.location && window.location.search) || "";
+          if (/[?&]op=1(&|$)/.test(q)) { try { localStorage.setItem("ml-operator", "1"); } catch (e2) {} }
+          if (window.localStorage && localStorage.getItem("ml-operator") === "1") base = "/count-op/pdf-merge/";
+          if (/[?&]op=0(&|$)/.test(q)) { base = "/count-op/pdf-merge/"; try { localStorage.removeItem("ml-operator"); } catch (e2) {} }
+        } catch (e) { /* 印の確認に失敗したら通常の計測にする */ }
+        return base;
+      })() + step;
       if (navigator.sendBeacon) { navigator.sendBeacon(url); }
       else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
     } catch (e) { /* 計測の失敗は無視する */ }
