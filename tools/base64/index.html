@@ -8,6 +8,7 @@
 <meta property="og:title" content="Base64変換 | Musing Lab">
 <meta property="og:description" content="日本語対応のBase64変換を、端末の中だけで。入力データはサーバーに送られません。">
 <meta property="og:url" content="https://musing-lab.com/tools/base64/">
+<link rel="canonical" href="https://musing-lab.com/tools/base64/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://musing-lab.com/ogp/base64.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -105,6 +106,23 @@
   footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
   footer a { color: var(--muted); }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Base64変換",
+  "url": "https://musing-lab.com/tools/base64/",
+  "description": "テキストとBase64の相互変換を行うツール。日本語（UTF-8）で文字化けせず、URL-safe形式も選べます。処理はブラウザの中だけで、入力したテキストはサーバーに送られません。",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "JPY"
+  },
+  "inLanguage": "ja"
+}
+</script>
 </head>
 <body>
 <header>
@@ -186,6 +204,14 @@
       </ul>
       <p>戻す（デコード）ときは、URL-safe形式の文字列も、末尾の「=」が欠けた文字列も、そのまま受け付けます。改行が混ざったBase64も、空白を取り除いてから読みます。</p>
     </div>
+      <div class="panel">
+      <h2>関連ツール</h2>
+      <ul>
+        <li><a href="/tools/url-encode/">URLエンコード／デコード</a></li>
+        <li><a href="/tools/json-format/">JSON整形・検証</a></li>
+        <li><a href="/tools/">実用ツール一覧（全11本）</a></li>
+      </ul>
+    </div>
   </div>
 </main>
 <footer>
@@ -249,7 +275,16 @@
   var usedCounted = false;
   function count(step) {
     try {
-      var url = "/count/base64/" + step;
+      var url = (function () {
+        var base = "/count/base64/";
+        try {
+          var q = (window.location && window.location.search) || "";
+          if (/[?&]op=1(&|$)/.test(q)) { try { localStorage.setItem("ml-operator", "1"); } catch (e2) {} }
+          if (window.localStorage && localStorage.getItem("ml-operator") === "1") base = "/count-op/base64/";
+          if (/[?&]op=0(&|$)/.test(q)) { base = "/count-op/base64/"; try { localStorage.removeItem("ml-operator"); } catch (e2) {} }
+        } catch (e) { /* 印の確認に失敗したら通常の計測にする */ }
+        return base;
+      })() + step;
       if (navigator.sendBeacon) { navigator.sendBeacon(url); }
       else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
     } catch (e) { /* 計測の失敗は無視する */ }
