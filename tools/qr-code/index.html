@@ -8,6 +8,7 @@
 <meta property="og:title" content="QRコード作成 | Musing Lab">
 <meta property="og:description" content="QRコードを、登録なし・期限なしで。端末の中だけで作成し、入力テキストはサーバーに送られません。">
 <meta property="og:url" content="https://musing-lab.com/tools/qr-code/">
+<link rel="canonical" href="https://musing-lab.com/tools/qr-code/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://musing-lab.com/ogp/qr-code.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -114,6 +115,23 @@
   footer { flex: none; text-align: center; font-size: 11px; color: var(--muted); padding: 8px 16px 12px; }
   footer a { color: var(--muted); }
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "QRコード作成",
+  "url": "https://musing-lab.com/tools/qr-code/",
+  "description": "テキストやURLからQRコードを作るツール。会員登録なし・有効期限なし・読み取り回数の制限なし。処理はブラウザの中だけで、入力したテキストはサーバーに送られません。",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "JPY"
+  },
+  "inLanguage": "ja"
+}
+</script>
 </head>
 <body>
 <header>
@@ -209,6 +227,14 @@
       </ul>
       <p>入るデータ量には上限があります（QRコードの規格上、最大でも約3,000バイト程度まで）。URLや短い文章向けの道具です。長すぎる場合はエラーでお知らせします。</p>
       <p class="note">※「QRコード」は、株式会社デンソーウェーブの登録商標です。</p>
+    </div>
+      <div class="panel">
+      <h2>関連ツール</h2>
+      <ul>
+        <li><a href="/tools/url-encode/">URLエンコード／デコード</a></li>
+        <li><a href="/tools/char-counter/">文字数カウンター</a></li>
+        <li><a href="/tools/">実用ツール一覧（全11本）</a></li>
+      </ul>
     </div>
   </div>
 </main>
@@ -341,7 +367,16 @@
   var usedCounted = false;
   function count(step) {
     try {
-      var url = "/count/qr-code/" + step;
+      var url = (function () {
+        var base = "/count/qr-code/";
+        try {
+          var q = (window.location && window.location.search) || "";
+          if (/[?&]op=1(&|$)/.test(q)) { try { localStorage.setItem("ml-operator", "1"); } catch (e2) {} }
+          if (window.localStorage && localStorage.getItem("ml-operator") === "1") base = "/count-op/qr-code/";
+          if (/[?&]op=0(&|$)/.test(q)) { base = "/count-op/qr-code/"; try { localStorage.removeItem("ml-operator"); } catch (e2) {} }
+        } catch (e) { /* 印の確認に失敗したら通常の計測にする */ }
+        return base;
+      })() + step;
       if (navigator.sendBeacon) { navigator.sendBeacon(url); }
       else if (window.fetch) { fetch(url, { method: "GET", keepalive: true }).catch(function () {}); }
     } catch (e) { /* 計測の失敗は無視する */ }
