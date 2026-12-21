@@ -1,16 +1,15 @@
 # 配信中ファイルのSHA-256一覧
 # 配信URL: https://musing-lab.com/tools/yaml-format/
-# 取得・照合日: 2026-12-08
+# 取得・照合日: 2026-12-21
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-76c1f53e37226bbd4be94111489f88ac22d98fbfe934638ce6b4966cd39c9ab1  index.html
+4b6dc73f48e887392ad4e116772e2cacdc09a6249b7666812dfd37f88b9ce841  index.html
 45dc3dd03dc07a06705a2c2989b8c7f709013f04bd5386e3279d4e447f07ebd7  js-yaml.min.js
 #
-# 補足: 今回の照合（2026-12-08）では、配信レスポンスは上記のソース本体と
-# バイト単位で完全一致しました（Cloudflare Web Analytics のビーコンは
-# 挿入されていませんでした）。
-# アクセス条件によっては、配信レスポンスの </body> 直前にビーコン
+# 補足: 上記はこのフォルダのソース本体（サイトへデプロイしたファイル）の
+# ハッシュです。アクセス条件によっては、配信レスポンスの </body> 直前に
+# Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
 # 自動挿入される場合があります。その場合は、その1行を取り除くと
 # 配信ファイルは上記のソース本体とバイト単位で完全一致します。
-# js-yaml.min.js は配信ファイルとソースがそのまま完全一致しました。
+# js-yaml.min.js は配信ファイルとソースがそのまま一致します。
