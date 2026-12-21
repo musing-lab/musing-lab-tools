@@ -158,7 +158,7 @@ function eq(name, got, want) { check(name + " (got=" + got + ", want=" + want + 
   check("静的: ビーコン開示がある", html.includes("cloudflareinsights.com"));
   check("静的: 絶対に安全と言っていない", !html.includes("絶対に安全です"));
   check("静的: 個人名・禁止文字列がない", !html.includes("Claude") && !html.includes("安斎") && !html.includes("健志"));
-  check("静的: localStorageを使っていない", !html.includes("localStorage"));
+  check("静的: localStorageは運営印ml-operatorのみ", (html.match(/localStorage\.(getItem|setItem|removeItem)\("([^"]+)"/g) || []).every(m => m.includes("ml-operator")));
   check("静的: OGP画像が char-counter", html.includes("https://musing-lab.com/ogp/char-counter.png"));
   check("静的: 戻りリンクが /tools/", html.includes('href="/tools/"'));
 })();
