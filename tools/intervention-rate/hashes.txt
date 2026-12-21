@@ -1,11 +1,12 @@
 # 配信中ファイルのSHA-256一覧
 # 配信URL: https://musing-lab.com/tools/intervention-rate/
-# 作成日: 2026-12-17（デプロイ前のソースに対するハッシュ。配信後の照合は公開時に行う）
+# 取得・照合日: 2026-12-21
 #
-# ソース本体
-e9b8a73b3ab75329424c16e11aab8f72a68a7374e8d3995dc7b0e982061b202c  index.html
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+f103b768afc6d99a3de5749fb1196c775c9a3d214700f153caf9d1281f89e6cd  index.html
 #
-# 補足: アクセス条件によっては、配信レスポンスの </body> 直前に
+# 補足: 上記はこのフォルダのソース本体（サイトへデプロイしたファイル）の
+# ハッシュです。アクセス条件によっては、配信レスポンスの </body> 直前に
 # Cloudflare Web Analytics のビーコン
 # （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
 # 自動挿入される場合があります。その場合は、その1行を取り除くと
