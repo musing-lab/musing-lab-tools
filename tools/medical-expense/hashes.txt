@@ -1,0 +1,13 @@
+# 配信中ファイルのSHA-256一覧
+# 配信URL: https://musing-lab.com/tools/medical-expense/
+# 取得・照合日: 2026-12-28（デプロイ前のソース本体。配信後の照合は公開時に実施）
+#
+# ソース本体（このフォルダのファイルとバイト単位で一致します）
+8383636f5a71535ad30c8fd100269c5d60ec7e713b1b4ec7f8410e03cc03005f  index.html
+#
+# 補足: 上記はこのフォルダのソース本体（サイトへデプロイするファイル）の
+# ハッシュです。アクセス条件によっては、配信レスポンスの </body> 直前に
+# Cloudflare Web Analytics のビーコン
+# （static.cloudflareinsights.com/beacon.min.js の script タグ1行）が
+# 自動挿入される場合があります。その場合は、その1行を取り除くと
+# 配信ファイルは上記のソース本体とバイト単位で完全一致します。
