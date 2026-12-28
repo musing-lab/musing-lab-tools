@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医療費控除 判定チェッカー | Musing Lab</title>
+<meta name="description" content="家族の医療費合計と補てん金、所得の目安から、医療費控除額の目安と「誰が申告すると有利か」、手で足す3範囲、ふるさと納税ワンストップ特例の注意を出すツール。金額はサーバーに送られず、ブラウザの中だけで処理します。">
+<meta property="og:title" content="医療費控除 判定チェッカー | Musing Lab">
+<meta property="og:description" content="控除額の目安と申告する人の選び方を、金額を送らずに端末の中だけで。">
+<meta property="og:url" content="https://musing-lab.com/tools/medical-expense/">
+<link rel="canonical" href="https://musing-lab.com/tools/medical-expense/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://musing-lab.com/ogp/medical-expense.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://musing-lab.com/ogp/medical-expense.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root{--ink:#22303c;--muted:#5c6b76;--accent:#e07856;--accent-soft:#fdeee8;--bg:#fdfbf8;--card:#fff;--line:#e8e2d9;--good:#2e9e6b;--bad:#d9534f}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;max-width:720px;width:100%;margin:0 auto}
+  .logo{font-weight:800;font-size:17px;text-decoration:none;color:var(--ink)} .logo span{color:var(--accent)}
+  .back{color:var(--muted);text-decoration:none;font-size:13px} .back:hover{color:var(--accent)}
+  main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:0 16px 24px;display:flex;flex-direction:column;align-items:center}
+  h1{font-size:24px;font-weight:800;text-align:center}
+  .subtitle{color:var(--muted);font-size:13px;text-align:center;margin-top:2px;line-height:1.7}
+  .stack{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .panel h2{font-size:16px;font-weight:800;margin-bottom:10px}
+  .panel p,.panel li{font-size:14px;color:var(--muted);line-height:1.8}
+  .panel ul{margin:6px 0 6px 18px}
+  label.f{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+  label.f small{font-weight:400;color:var(--muted)}
+  input[type=number]{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  .check{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.6}
+  .result{margin-top:16px;background:var(--accent-soft);border-radius:12px;padding:16px}
+  .result .big{font-size:22px;font-weight:800}
+  .result p{color:var(--ink)}
+  .warn{margin-top:12px;border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.7;display:none}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .btn{display:inline-block;padding:10px 16px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+  .btn.sub{background:#fff;color:var(--accent)}
+  canvas#card{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;display:none}
+  footer{text-align:center;font-size:11px;color:var(--muted);padding:8px 16px 12px} footer a{color:var(--muted)}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"医療費控除 判定チェッカー","url":"https://musing-lab.com/tools/medical-expense/","description":"家族の医療費合計と補てん金、所得の目安から、医療費控除額の目安と申告する人の選び方、手で足す3範囲、ワンストップ特例の注意を出すツール。金額はサーバーに送られず、ブラウザの中だけで処理します。","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"inLanguage":"ja"}
+</script>
+</head>
+<body>
+<header><a class="logo" href="/">Musing<span>Lab</span></a><a class="back" href="/tools/">← 実用ツール一覧へ</a></header>
+<main>
+  <h1>医療費控除 判定チェッカー</h1>
+  <p class="subtitle">家族の医療費と所得の目安から、控除額の目安と「誰が申告すると有利か」を出します。<br>金額はこの端末の中だけで処理し、サーバーには送られません。</p>
+  <div class="stack">
+    <div class="panel">
+      <label class="f" for="medical">家族の医療費合計（その年に支払った分）<small> 円</small></label>
+      <input type="number" id="medical" min="0" inputmode="numeric" placeholder="例：180000">
+      <label class="f" for="comp">保険金などで補てんされる金額<small> 円（入院給付金・高額療養費など。なければ0）</small></label>
+      <input type="number" id="comp" min="0" inputmode="numeric" placeholder="0">
+      <label class="f" for="incomeA">申告する人Aの総所得の目安<small> 円（給与所得控除後の金額など）</small></label>
+      <input type="number" id="incomeA" min="0" inputmode="numeric" placeholder="例：4000000">
+      <label class="f" for="incomeB">申告する人Bの総所得の目安<small> 円（配偶者など。比べない場合は空欄）</small></label>
+      <input type="number" id="incomeB" min="0" inputmode="numeric" placeholder="任意">
+      <label class="check"><input type="checkbox" id="onestop"><span>ふるさと納税のワンストップ特例を使った（使う予定）</span></label>
+      <div class="result" id="result"><p>金額を入れると、ここに目安が出ます。</p></div>
+      <div class="warn" id="warn"></div>
+      <canvas id="card" width="1200" height="630"></canvas>
+      <div class="btn-row">
+        <button class="btn sub" id="cardBtn" type="button">チェックカードを作る（金額なし）</button>
+        <a class="btn sub" id="shareX" href="#" target="_blank" rel="noopener">このツールをXで紹介</a>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>手で足す3範囲（集計の漏れどころ）</h2>
+      <ul>
+        <li><b>医療費のお知らせに載らない月</b>：お知らせやマイナポータルの集計は、年末分が間に合わないことがあります。載っていない月の領収書は手で足します。</li>
+        <li><b>通院の交通費</b>：電車・バスなどの通院交通費は対象に含められます。お知らせには載りません。</li>
+        <li><b>保険外の治療</b>：保険適用外でも、治療目的のものは対象になる場合があります。美容目的など対象外のものと分けます。</li>
+      </ul>
+      <p>対象になる医療費の範囲は、国税庁の案内で確認してください。</p>
+    </div>
+    <div class="panel">
+      <h2>計算のしかたと限界</h2>
+      <ul>
+        <li>控除額の目安＝（医療費合計−補てん金）−足切り額。足切り額は10万円、総所得金額等が200万円未満の人はその5%。控除額の上限は200万円です（<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1120.htm" target="_blank" rel="noopener">国税庁 No.1120</a>）。</li>
+        <li>補てん金は、その給付の目的となった医療費を限度に差し引きます。このツールでは合計からまとめて引く簡略化をしています。</li>
+        <li>税額・還付額は計算しません。所得控除なので、実際の税の減り方は税率などで変わります。申告する人の比較は控除額の大きさだけの目安です。</li>
+        <li>セルフメディケーション税制（特定一般用医薬品等購入費12,000円超部分、上限88,000円）は通常の医療費控除との選択です。このツールでは計算していません。</li>
+        <li>最終確認は<a href="https://www.keisan.nta.go.jp/" target="_blank" rel="noopener">国税庁 確定申告書等作成コーナー</a>や税務署の案内で行ってください。</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>安全の仕組みと、確かめ方</h2>
+      <ul>
+        <li><b>端末内処理</b>：計算はすべてお使いのブラウザの中で行います。入力した金額をアップロードする仕組み自体がありません。ブラウザを閉じれば入力は消えます。保存されるのは、運営側の確認操作を外部の計測と分けるための印（localStorageの <code>ml-operator</code>）だけで、金額や入力内容は含まれません。</li>
+        <li><b>通信は2種類だけ</b>：①「使われた」「紹介された」の回数を数えるための、このサイト内への短いリクエスト。②配信に使っているCloudflareのアクセス解析ビーコン（配信時に自動で入るもの）による匿名のアクセス統計。どちらの通信にも、入力した金額は含まれません。</li>
+        <li><b>自分で確かめられます</b>：開発者ツールの「ネットワーク」タブを開いたまま入力すると、出ていく通信を全部見ることができます。ページを読み込んだあとはオフラインでも計算できます。</li>
+        <li>このページ自身は、外部のプログラムやフォント、広告を読み込んでいません（例外は上記のCloudflareビーコンだけです）。</li>
+      </ul>
+      <p>「絶対に安全」とは言いません。代わりに、情報が外に出る経路を作らない構造にして、その構造をどなたでも確認できる形で置いています。</p>
+      <p style="margin-top:10px">処理のソースコードはこちらで公開しています： <a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">ソースコード（GitHub）</a></p>
+      <p>役に立ったら、GitHubで<a href="https://github.com/musing-lab/musing-lab-tools" target="_blank" rel="noopener">スター</a>と<a href="https://github.com/musing-lab" target="_blank" rel="noopener">musing-labのフォロー</a>をお願いします。</p>
+    </div>
+    <div class="panel">
+      <h2>関連ツール</h2>
+      <ul>
+        <li><a href="/tools/char-counter/">文字数カウンター</a></li>
+        <li><a href="/tools/qr-code/">QRコード作成</a></li>
+        <li><a href="/tools/">実用ツール一覧（全12本）</a></li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer><a href="/">Musing Lab</a> の実験コンテンツです。</footer>
+<script>
+(function () {
+  "use strict";
+  // ===== 集計ロジック（テスト対象） =====
+  var CAP = 2000000, BASE = 100000, LOW_INCOME = 2000000;
+  function num(v) { var n = Number(v); return (isFinite(n) && n > 0) ? n : 0; }
+  function threshold(income) { income = num(income); return income > 0 && income < LOW_INCOME ? Math.floor(income * 0.05) : BASE; }
+  function deduction(medical, comp, income) {
+    var net = Math.max(0, num(medical) - num(comp));
+    var d = net - threshold(income);
+    return Math.min(CAP, Math.max(0, d));
+  }
+  function judge(input) {
+    var medical = num(input.medical), comp = num(input.comp);
+    var net = Math.max(0, medical - comp);
+    var a = { income: num(input.incomeA), threshold: threshold(input.incomeA), deduction: deduction(medical, comp, input.incomeA) };
+    var hasB = input.incomeB !== "" && input.incomeB != null && num(input.incomeB) > 0;
+    var b = hasB ? { income: num(input.incomeB), threshold: threshold(input.incomeB), deduction: deduction(medical, comp, input.incomeB) } : null;
+    var better = !b ? "A" : (a.deduction === b.deduction ? "same" : (a.deduction > b.deduction ? "A" : "B"));
+    var best = Math.max(a.deduction, b ? b.deduction : 0);
+    var shortfall = best > 0 ? 0 : Math.max(0, comp + Math.min(a.threshold, b ? b.threshold : a.threshold) + 1 - medical);
+    return { net: net, a: a, b: b, better: better, best: best, shortfall: shortfall, onestop: !!input.onestop };
+  }
+  function shareText(r) {
+    return "医療費控除の判定チェッカーで、申告する人と集計範囲を確認しました。金額は送らずブラウザ内だけで計算できます。";
+  }
+  // ===== 集計ロジックここまで =====
+
+  function count(step) {
+    try {
+      var base = "/count/medical-expense/";
+      var q = location.search || "";
+      if (/[?&]op=1(&|$)/.test(q)) { try { localStorage.setItem("ml-operator", "1"); } catch (e2) {} }
+      if (window.localStorage && localStorage.getItem("ml-operator") === "1") base = "/count-op/medical-expense/";
+      if (/[?&]op=0(&|$)/.test(q)) { base = "/count-op/medical-expense/"; try { localStorage.removeItem("ml-operator"); } catch (e2) {} }
+      if (navigator.sendBeacon) navigator.sendBeacon(base + step);
+    } catch (e) {}
+  }
+  var used = false;
+  function el(id) { return document.getElementById(id); }
+  function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+  function current() {
+    return judge({ medical: el("medical").value, comp: el("comp").value, incomeA: el("incomeA").value, incomeB: el("incomeB").value, onestop: el("onestop").checked });
+  }
+  function render() {
+    var r = current();
+    if (num(el("medical").value) > 0 && !used) { used = true; count("use"); }
+    var html = "";
+    if (r.best > 0) {
+      html += '<p class="big">控除額の目安：最大 ' + yen(r.best) + '</p>';
+      html += '<p>Aが申告：足切り ' + yen(r.a.threshold) + '、控除額 ' + yen(r.a.deduction) + '</p>';
+      if (r.b) html += '<p>Bが申告：足切り ' + yen(r.b.threshold) + '、控除額 ' + yen(r.b.deduction) + '</p>';
+      html += '<p>' + (r.better === "same" ? "控除額は同じです。税率など他の条件で選んでください。" : (r.better + "が申告するほうが控除額は大きくなります（目安）。")) + '</p>';
+      var win = r.better === "B" ? r.b : r.a;
+      if (win.income > 0 && win.income < win.deduction) html += '<p>ただし所得が控除額を下回るため、控除を使い切れない可能性があります。</p>';
+    } else {
+      html += '<p class="big">この入力では控除額は0円の目安です</p>';
+      html += '<p>足切り額はA ' + yen(r.a.threshold) + (r.b ? '／B ' + yen(r.b.threshold) : '') + '。あと ' + yen(r.shortfall) + ' 医療費（補てん金を引いた後）があれば届きます。手で足す3範囲の漏れがないか確認してください。</p>';
+    }
+    if (!el("incomeA").value) html += '<p>所得が未入力のため、足切り額10万円で計算しています。総所得が200万円未満の人は5%になるため、所得を入れると結果が変わる場合があります。</p>';
+    html += '<p>税額・還付額は計算していません。基礎控除など他の控除との兼ね合いで、控除を使い切れない場合があります。最終確認は国税庁の案内で行ってください。</p>';
+    el("result").innerHTML = html;
+    var w = el("warn");
+    if (r.onestop) { w.style.display = "block"; w.textContent = "注意：医療費控除のために確定申告をすると、ふるさと納税のワンストップ特例は無効になります。確定申告書に寄附金控除をあらためて入力してください。"; }
+    else w.style.display = "none";
+    var url = "https://musing-lab.com/tools/medical-expense/";
+    el("shareX").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText(r) + "\n" + url);
+  }
+  ["medical", "comp", "incomeA", "incomeB", "onestop"].forEach(function (id) {
+    el(id).addEventListener("input", render); el(id).addEventListener("change", render);
+  });
+  el("shareX").addEventListener("click", function () { count("share"); });
+  el("cardBtn").addEventListener("click", function () {
+    var r = current(), c = el("card"), x = c.getContext("2d");
+    x.fillStyle = "#fdfbf8"; x.fillRect(0, 0, 1200, 630);
+    x.fillStyle = "#22303c"; x.font = "bold 54px sans-serif"; x.fillText("医療費控除 チェックカード", 70, 120);
+    x.font = "34px sans-serif"; x.fillStyle = "#5c6b76";
+    var lines = [
+      (r.best > 0 ? "☑ 控除の対象になりそう（目安）" : "☐ この入力では控除額0円の目安"),
+      "☐ お知らせに載らない月を足した",
+      "☐ 通院の交通費を足した",
+      "☐ 保険外の治療を確認した",
+      r.onestop ? "☑ ワンストップ特例：確定申告で無効に注意" : "☐ ワンストップ特例の有無を確認した"
+    ];
+    lines.forEach(function (s, i) { x.fillText(s, 70, 220 + i * 72); });
+    x.font = "26px sans-serif"; x.fillText("金額は含みません。musing-lab.com/tools/medical-expense/", 70, 580);
+    c.style.display = "block";
+  });
+  render();
+})();
+</script>
+</body>
+</html>
