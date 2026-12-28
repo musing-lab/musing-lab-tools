@@ -1,9 +1,9 @@
 # 配信中ファイルのSHA-256一覧
 # 配信URL: https://musing-lab.com/tools/pdf-merge/
-# 取得・照合日: 2026-12-21
+# 取得・照合日: 2026-12-28
 #
 # ソース本体（このフォルダのファイルとバイト単位で一致します）
-c39283183dd5138c62f06d7e9eba17a7d0b675c7c5f81fed4b9b87cc5bb0d888  index.html
+6ff96105bee3d5e4ce5ab4482ff38941239eb2c5fdda94cbe7ed91297ddcfaa0  index.html
 0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f  pdf-lib.min.js
 #
 # 補足: 上記はこのフォルダのソース本体（サイトへデプロイしたファイル）の
